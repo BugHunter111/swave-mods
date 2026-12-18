@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e2b4d"/><stop offset="50%" stop-color="#6c567b"/><stop offset="100%" stop-color="#f6a07e"/></linearGradient>
+    <radialGradient id="sun" cx="65%" cy="55%" r="40%"><stop offset="0%" stop-color="#ffe5a3" stop-opacity="0.9"/><stop offset="100%" stop-color="#ffe5a3" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <rect width="1600" height="900" fill="url(#sun)"/>
+  <g fill="#f4d0c4" opacity="0.45">
+    <ellipse cx="420" cy="240" rx="260" ry="48"/><ellipse cx="1050" cy="200" rx="290" ry="52"/>
+  </g>
+  <polygon points="0,600 380,440 760,600 1160,420 1600,600 1600,900 0,900" fill="#1c1b29"/>
+  <polygon points="720,600 880,600 1320,900 280,900" fill="#232230"/>
+  <polygon points="794,600 806,600 820,900 780,900" fill="#ffd89e" opacity="0.8"/>
+</svg>

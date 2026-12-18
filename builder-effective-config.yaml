@@ -1,0 +1,26 @@
+directories:
+  output: dist
+  buildResources: build
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+files:
+  - filter:
+      - electron-main.cjs
+      - index.html
+      - app.js
+      - catalog_ng.js
+      - data.js
+      - i18n.js
+      - mods.js
+      - styles.css
+      - assets/**
+      - backgrounds/**
+      - fonts/**
+appId: com.studio.app
+electronVersion: 45.8.1

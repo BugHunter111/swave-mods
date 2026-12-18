@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <defs>
+    <radialGradient id="g1" cx="40%" cy="60%" r="70%">
+      <stop offset="0%" stop-color="#ff6ec7"/>
+      <stop offset="35%" stop-color="#a259ff"/>
+      <stop offset="70%" stop-color="#4a90d9"/>
+      <stop offset="100%" stop-color="#0d0d1a"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="70%" cy="30%" r="50%">
+      <stop offset="0%" stop-color="#ffe066" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#ff6b35" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="320" height="180" fill="url(#g1)"/>
+  <rect width="320" height="180" fill="url(#g2)"/>
+  <!-- Crystal shape -->
+  <polygon points="160,20 220,80 160,160 100,80" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+  <polygon points="160,20 220,80 160,100 100,80" fill="rgba(255,255,255,0.08)"/>
+  <polygon points="160,100 220,80 160,160" fill="rgba(255,255,255,0.05)"/>
+  <polygon points="160,100 100,80 160,160" fill="rgba(255,180,255,0.07)"/>
+  <!-- inner glow lines -->
+  <line x1="160" y1="20" x2="160" y2="160" stroke="rgba(255,255,255,0.12)" stroke-width="0.8"/>
+  <line x1="100" y1="80" x2="220" y2="80" stroke="rgba(255,255,255,0.12)" stroke-width="0.8"/>
+  <!-- sparkle dots -->
+  <circle cx="80" cy="40" r="2" fill="rgba(255,255,255,0.6)"/>
+  <circle cx="260" cy="130" r="1.5" fill="rgba(255,220,100,0.7)"/>
+  <circle cx="50" cy="140" r="1" fill="rgba(180,120,255,0.8)"/>
+  <circle cx="290" cy="50" r="1.5" fill="rgba(255,255,255,0.5)"/>
+</svg>

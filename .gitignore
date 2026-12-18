@@ -1,0 +1,7 @@
+node_modules/
+dist/
+win-unpacked/
+*.exe
+*.blockmap
+builder-debug.yml
+builder-effective-config.yaml

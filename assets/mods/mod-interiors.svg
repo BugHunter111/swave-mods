@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#141824"/><stop offset="65%" stop-color="#1f2533"/><stop offset="100%" stop-color="#0d1017"/></linearGradient>
+    <linearGradient id="win" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0d1629"/><stop offset="100%" stop-color="#223554"/></linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#20232b"/><stop offset="100%" stop-color="#0c0e13"/></linearGradient>
+    <radialGradient id="warm" cx="50%" cy="20%" r="60%"><stop offset="0%" stop-color="#ffcf87" stop-opacity="0.45"/><stop offset="100%" stop-color="#ffcf87" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect x="140" y="90" width="1320" height="460" rx="8" fill="url(#win)" stroke="#2e3648" stroke-width="6"/>
+  <g fill="#6bb6ff" opacity="0.28">
+    <rect x="200" y="250" width="70" height="300"/><rect x="290" y="190" width="90" height="360"/>
+    <rect x="420" y="280" width="80" height="270"/><rect x="540" y="160" width="110" height="390"/>
+    <rect x="700" y="220" width="95" height="330"/><rect x="850" y="150" width="120" height="400"/>
+    <rect x="1030" y="210" width="90" height="340"/><rect x="1180" y="260" width="110" height="290"/>
+  </g>
+  <g stroke="#2a3142" stroke-width="6"><line x1="580" y1="90" x2="580" y2="550"/><line x1="1020" y1="90" x2="1020" y2="550"/></g>
+  <polygon points="0,550 1600,550 1600,900 0,900" fill="url(#floor)"/>
+  <rect width="1600" height="900" fill="url(#warm)"/>
+  <rect x="260" y="54" width="1080" height="10" rx="5" fill="#ffd99a" opacity="0.95"/>
+  <g fill="#151821" stroke="#363d4f" stroke-width="2">
+    <rect x="360" y="610" width="460" height="120" rx="18"/>
+    <rect x="380" y="560" width="420" height="65" rx="14"/>
+    <rect x="920" y="640" width="320" height="70" rx="12"/>
+  </g>
+  <rect x="960" y="612" width="240" height="28" rx="6" fill="#2c3548"/>
+  <ellipse cx="800" cy="790" rx="520" ry="30" fill="#ffd394" opacity="0.08"/>
+</svg>

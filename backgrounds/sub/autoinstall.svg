@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="80%">
+      <stop offset="0%" stop-color="#051520"/>
+      <stop offset="100%" stop-color="#020810"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00aaff" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#00aaff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="320" height="180" fill="url(#bg)"/>
+  <rect width="320" height="180" fill="url(#glow)"/>
+  <!-- checkbox 3D box body -->
+  <rect x="95" y="40" width="130" height="100" rx="16" fill="rgba(0,60,100,0.5)" stroke="rgba(0,160,255,0.5)" stroke-width="2"/>
+  <!-- inner face lighter -->
+  <rect x="102" y="47" width="116" height="86" rx="12" fill="rgba(0,80,130,0.35)" stroke="rgba(0,180,255,0.25)" stroke-width="1"/>
+  <!-- checkmark -->
+  <polyline points="118,90 142,114 202,66" fill="none" stroke="rgba(0,200,255,1)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- glow behind check -->
+  <polyline points="118,90 142,114 202,66" fill="none" stroke="rgba(0,200,255,0.25)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- top edge highlight -->
+  <rect x="95" y="40" width="130" height="6" rx="8" fill="rgba(0,180,255,0.18)"/>
+  <!-- side 3D effect -->
+  <polygon points="225,40 235,50 235,150 225,140" fill="rgba(0,120,200,0.18)" stroke="rgba(0,160,255,0.2)" stroke-width="0.8"/>
+  <polygon points="95,140 105,150 235,150 225,140" fill="rgba(0,80,160,0.18)" stroke="rgba(0,140,220,0.2)" stroke-width="0.8"/>
+  <!-- glow dots -->
+  <circle cx="75" cy="90" r="2" fill="rgba(0,200,255,0.5)"/>
+  <circle cx="250" cy="50" r="1.5" fill="rgba(0,220,255,0.5)"/>
+  <circle cx="260" cy="145" r="2" fill="rgba(0,180,255,0.4)"/>
+  <ellipse cx="160" cy="155" rx="60" ry="8" fill="rgba(0,120,220,0.1)"/>
+</svg>

@@ -1,0 +1,39 @@
+﻿<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Network Graphics — FiveM</title>
+  <link rel="dns-prefetch" href="https://api.networkgraphics.app" />
+  <link rel="preconnect" href="https://api.networkgraphics.app" crossorigin />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app__container" id="appRoot">
+    <div class="app__background">
+      <div class="background-ellipse"></div>
+      <div class="background-pattern">
+        <img class="background-pattern__svg" src="assets/topo.svg" alt="" />
+        <img class="background-pattern__ice" id="iceOverlay" src="assets/ice-background.png" alt="" />
+      </div>
+      <canvas class="snow-canvas" id="snowCanvas"></canvas>
+    </div>
+
+    <div class="app__window-controls-wrapper">
+      <div class="window-controls__background" id="topScrollBg"></div>
+    </div>
+
+    <aside class="main-menu__items" id="sidebarNav"></aside>
+
+    <main class="router-layout" id="routerLayout"></main>
+
+    <div id="overlayRoot"></div>
+  </div>
+
+  <script src="mods.js"></script>
+  <script src="i18n.js"></script>
+  <script src="data.js"></script>
+  <script src="catalog_ng.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

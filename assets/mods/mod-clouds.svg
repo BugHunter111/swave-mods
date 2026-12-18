@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1a5aa8"/><stop offset="55%" stop-color="#5ca4e6"/><stop offset="100%" stop-color="#d7ecff"/></linearGradient>
+    <radialGradient id="sun" cx="76%" cy="24%" r="35%"><stop offset="0%" stop-color="#fff8d6" stop-opacity="1"/><stop offset="40%" stop-color="#ffe099" stop-opacity="0.4"/><stop offset="100%" stop-color="#ffe099" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <rect width="1600" height="900" fill="url(#sun)"/>
+  <g fill="#ffffff" opacity="0.92">
+    <ellipse cx="420" cy="340" rx="220" ry="78"/><ellipse cx="560" cy="295" rx="160" ry="85"/>
+    <ellipse cx="300" cy="365" rx="150" ry="60"/><ellipse cx="1020" cy="400" rx="240" ry="84"/>
+    <ellipse cx="1160" cy="350" rx="170" ry="90"/><ellipse cx="870" cy="420" rx="150" ry="56"/>
+  </g>
+  <g fill="#d5e5f5" opacity="0.7">
+    <ellipse cx="440" cy="385" rx="250" ry="38"/><ellipse cx="1030" cy="445" rx="270" ry="42"/>
+  </g>
+  <path d="M0,740 Q400,660 800,720 T1600,680 L1600,900 L0,900 Z" fill="#233142"/>
+  <path d="M0,790 Q500,730 1000,780 T1600,750 L1600,900 L0,900 Z" fill="#17212d"/>
+</svg>

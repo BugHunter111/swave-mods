@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#192536"/><stop offset="100%" stop-color="#4e6175"/></linearGradient>
+    <linearGradient id="asphalt" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2c313a"/><stop offset="100%" stop-color="#14171c"/></linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <polygon points="0,420 1600,420 1600,900 0,900" fill="#1d2621"/>
+  <polygon points="690,420 910,420 1560,900 40,900" fill="url(#asphalt)"/>
+  <polygon points="788,420 812,420 840,900 760,900" fill="#3a404a"/>
+  <g fill="#f4f7ff" opacity="0.92">
+    <polygon points="794,450 806,450 808,485 792,485"/>
+    <polygon points="790,525 810,525 814,585 786,585"/>
+    <polygon points="784,645 816,645 822,740 778,740"/>
+    <polygon points="776,810 824,810 830,900 770,900"/>
+    <polygon points="698,420 706,420 140,900 112,900"/>
+    <polygon points="894,420 902,420 1488,900 1460,900"/>
+  </g>
+  <g fill="#f4f7ff" opacity="0.06">
+    <polygon points="480,680 650,550 740,550 610,720"/>
+    <polygon points="940,550 1040,550 1200,720 1050,720"/>
+  </g>
+</svg>
