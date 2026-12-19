@@ -36,3 +36,7 @@ contextBridge.exposeInMainWorld('windowControls', {
   minimize: () => ipcRenderer.invoke('win-minimize'),
   close: () => ipcRenderer.invoke('win-close')
 });
+
+contextBridge.exposeInMainWorld('swaveOpt', {
+  apply: (payload) => ipcRenderer.invoke('apply-optimizations', payload)
+});

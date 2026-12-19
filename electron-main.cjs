@@ -229,6 +229,108 @@ function onWindowAllClosed() {
 ipcMain.handle('win-minimize', () => { if (mainWindow) mainWindow.minimize(); });
 ipcMain.handle('win-close', () => { if (mainWindow) mainWindow.close(); });
 
+/* ------------------------------------------------------------------ */
+/* Apply optimizations to GTA V settings.xml                          */
+/* ------------------------------------------------------------------ */
+ipcMain.handle('apply-optimizations', async (_event, payload) => {
+  const { optApplied, gtaDir } = payload;
+  const os = require('os');
+  const settingsPath = require('path').join(os.homedir(), 'Documents', 'Rockstar Games', 'GTA V', 'settings.xml');
+
+  try {
+    if (!require('fs').existsSync(settingsPath)) {
+      return { ok: false, error: 'settings.xml not found at ' + settingsPath };
+    }
+
+    let xml = require('fs').readFileSync(settingsPath, 'utf8');
+
+    // Backup
+    require('fs').writeFileSync(settingsPath + '.swave-backup', xml, 'utf8');
+
+    function setVal(tag, value) {
+      const re = new RegExp('(<' + tag + '\\s+value=")[^"]*(")', 'i');
+      if (re.test(xml)) {
+        xml = xml.replace(re, '$1' + value + '$2');
+      }
+    }
+
+    // preset - Graphics settings
+    const preset = optApplied.preset || 0;
+    if (preset === 1) { // Low
+      setVal('TextureQuality', '0'); setVal('ShaderQuality', '0');
+      setVal('ShadowQuality', '0'); setVal('ReflectionQuality', '0');
+      setVal('GrassQuality', '0'); setVal('ParticleQuality', '0');
+      setVal('PostFX', '0'); setVal('MSAA', '0'); setVal('SSAO', '0');
+    } else if (preset === 2) { // Medium
+      setVal('TextureQuality', '1'); setVal('ShaderQuality', '1');
+      setVal('ShadowQuality', '1'); setVal('ReflectionQuality', '1');
+      setVal('GrassQuality', '1'); setVal('ParticleQuality', '1');
+      setVal('PostFX', '1'); setVal('MSAA', '0'); setVal('SSAO', '1');
+    } else if (preset === 3) { // High
+      setVal('TextureQuality', '2'); setVal('ShaderQuality', '2');
+      setVal('ShadowQuality', '2'); setVal('ReflectionQuality', '2');
+      setVal('GrassQuality', '2'); setVal('ParticleQuality', '2');
+      setVal('PostFX', '2'); setVal('MSAA', '4'); setVal('SSAO', '2');
+    }
+
+    // distance - Render distance (LodScale)
+    const distOpts = { 0: 0.3, 1: 0.5, 2: 0.7, 3: 1.0, 4: 1.1, 5: 1.2, 6: 1.3 };
+    const distVal = distOpts[optApplied.distance || 3] || 1.0;
+    setVal('LodScale', distVal.toFixed(6));
+    setVal('MaxLodScale', (distVal * 0.3).toFixed(6));
+
+    // shadows - Shadows On/Off
+    const shadows = optApplied.shadows || 0;
+    if (shadows === 1) { // Off
+      setVal('ShadowQuality', '0');
+      setVal('Shadow_SoftShadows', '0');
+      setVal('UltraShadows_Enabled', 'false');
+    }
+
+    // particles - Particles On/Off
+    const particles = optApplied.particles || 0;
+    if (particles === 1) { // Off
+      setVal('ParticleQuality', '0');
+      setVal('Shadow_ParticleShadows', 'false');
+    }
+
+    // grass - Grass On/Off
+    const grass = optApplied.grass || 0;
+    if (grass === 1) { // Off
+      setVal('GrassQuality', '0');
+    }
+
+    // fog - Fog On/Off
+    const fog = optApplied.fog || 0;
+    if (fog === 1) { // Off
+      setVal('Lighting_FogVolumes', 'false');
+    } else {
+      setVal('Lighting_FogVolumes', 'true');
+    }
+
+    // ao - Ambient Occlusion
+    const ao = optApplied.aoShadows || 0;
+    if (ao === 0) { setVal('SSAO', '0'); }
+    else if (ao === 1) { setVal('SSAO', '1'); }
+    else if (ao === 2) { setVal('SSAO', '2'); }
+    else if (ao === 3) { setVal('SSAO', '3'); }
+    else if (ao === 4) { setVal('SSAO', '4'); }
+
+    // lights - Street lights brightness (PostFX)
+    const lights = optApplied.lights || 0;
+    if (lights === 3) { // Off
+      setVal('PostFX', '0');
+    }
+
+    require('fs').writeFileSync(settingsPath, xml, 'utf8');
+    log.info('Optimizations applied to', settingsPath);
+    return { ok: true };
+  } catch (e) {
+    log.error('apply-optimizations error:', e.message);
+    return { ok: false, error: e.message };
+  }
+});
+
 ipcMain.handle('hot-reload', async () => {
   log.info('Hot-reload triggered by user');
   await runHotUpdate().catch(e => log.warn('Hot-reload failed:', e.message));

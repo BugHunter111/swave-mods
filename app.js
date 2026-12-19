@@ -1702,6 +1702,13 @@
       state.optUnsavedDanger = false;
       state.optSavedFlash = true;
       saveState();
+      /* Aplica setarile real in GTA V settings.xml */
+      if (window.swaveOpt && typeof window.swaveOpt.apply === "function") {
+        window.swaveOpt.apply({ optApplied: state.optApplied, gtaDir: state.gtaDir })
+          .then(function (res) {
+            if (!res.ok) console.warn("Optimization apply error:", res.error);
+          }).catch(function () {});
+      }
       updateOptimizationInPlace(root, false);
       setTimeout(function () {
         state.optSavedFlash = false;
