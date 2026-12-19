@@ -867,6 +867,11 @@
       syncSnowEffect();
     });
 
+    var winMin = document.getElementById("winMinBtn");
+    var winClose = document.getElementById("winCloseBtn");
+    if (winMin && window.windowControls) winMin.addEventListener("click", function () { window.windowControls.minimize(); });
+    if (winClose && window.windowControls) winClose.addEventListener("click", function () { window.windowControls.close(); });
+
     navEl.querySelectorAll("[data-nav]").forEach(function (btn) {
       btn.addEventListener("click", function () { navigateTo(btn.getAttribute("data-nav")); });
     });

@@ -135,6 +135,8 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     autoHideMenuBar: true,
+    frame: false,
+    titleBarStyle: 'hidden',
     backgroundColor: '#0d0e13',
     webPreferences: {
       nodeIntegration: false,
@@ -223,6 +225,9 @@ ipcMain.handle('download-update', downloadUpdate);
 function onWindowAllClosed() {
   if (process.platform !== 'darwin') app.quit();
 }
+
+ipcMain.handle('win-minimize', () => { if (mainWindow) mainWindow.minimize(); });
+ipcMain.handle('win-close', () => { if (mainWindow) mainWindow.close(); });
 
 ipcMain.handle('hot-reload', async () => {
   log.info('Hot-reload triggered by user');

@@ -173,10 +173,34 @@ button, input {
   height: 45px;
   transition: opacity 0.25s ease;
 }
-
 .window-controls__background.scrolled {
   opacity: 1;
 }
+.window-controls__buttons {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  display: flex;
+  gap: 6px;
+  z-index: 999;
+  -webkit-app-region: no-drag;
+}
+.win-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(244, 247, 255, 0.08);
+  color: rgba(244, 247, 255, 0.6);
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+.win-btn:hover { background: rgba(244, 247, 255, 0.15); color: #fff; }
+.win-btn--close:hover { background: #c0392b; color: #fff; }
 
 /* Main Sidebar Menu */
 .main-menu__items {

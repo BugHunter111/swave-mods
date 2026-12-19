@@ -31,3 +31,8 @@ contextBridge.exposeInMainWorld('updater', {
 });
 
 contextBridge.exposeInMainWorld('hotReload', () => ipcRenderer.invoke('hot-reload'));
+
+contextBridge.exposeInMainWorld('windowControls', {
+  minimize: () => ipcRenderer.invoke('win-minimize'),
+  close: () => ipcRenderer.invoke('win-close')
+});
