@@ -1,5 +1,4 @@
-﻿const { app, BrowserWindow, ipcMain } = require('electron');
-const { app, BrowserWindow, ipcMain, net } = require('electron');
+﻿const { app, BrowserWindow, ipcMain, net } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
