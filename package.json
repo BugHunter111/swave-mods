@@ -1,6 +1,6 @@
 {
   "name": "swave-mods",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "swave mods gen",
   "main": "electron-main.cjs",
   "scripts": {
@@ -61,7 +61,11 @@
       "shortcutName": "swave mods",
       "installerIcon": "assets/icon.ico",
       "uninstallerIcon": "assets/icon.ico",
-      "installerHeaderIcon": "assets/icon.ico"
+      "installerHeaderIcon": "assets/icon.ico",
+      "installerHeader": "",
+      "installerLanguages": [
+        "Neutral"
+      ]
     },
     "icon": "assets/icon.ico"
   }

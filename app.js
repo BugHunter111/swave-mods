@@ -837,8 +837,7 @@
 
     var html =
       '<div class="floating-bar floating-bar--no-anim" id="floatingBar"><div class="floating-bar__block"></div></div>' +
-      '<div class="main-menu__logo" id="ngLogoBtn" title="Swave Mods (Click: Snowfall)">' + window.NG_ICONS.logo + "</div>" +
-      '<div class="main-menu__brand"><span class="main-menu__brand-name">swave mods</span></div>';
+      '<div class="main-menu__logo" id="ngLogoBtn" title="Swave Mods (Click: Snowfall)">' + window.NG_ICONS.logo + "</div>";
 
     items.forEach(function (it) {
       html +=
