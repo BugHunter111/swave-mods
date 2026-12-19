@@ -1,7 +1,51 @@
 ﻿const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, net } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
+const fs = require('fs');
 const log = require('electron-log');
+
+/* ------------------------------------------------------------------ */
+/* Hot-update: descarca fisierele JS/CSS de pe server la fiecare start */
+/* ------------------------------------------------------------------ */
+const HOT_UPDATE_URL = 'https://bughunter111.github.io/swave-mods';
+const HOT_FILES = ['app.js', 'data.js', 'styles.css', 'catalog_ng.js', 'i18n.js', 'mods.js'];
+const appDir = path.dirname(app.getPath ? __dirname : __dirname);
+
+function downloadFile(url, dest) {
+  return new Promise(function(resolve, reject) {
+    const request = net.request(url);
+    const chunks = [];
+    request.on('response', function(response) {
+      if (response.statusCode !== 200) { reject(new Error('HTTP ' + response.statusCode)); return; }
+      response.on('data', function(chunk) { chunks.push(chunk); });
+      response.on('end', function() {
+        try {
+          fs.writeFileSync(dest, Buffer.concat(chunks));
+          resolve();
+        } catch(e) { reject(e); }
+      });
+      response.on('error', reject);
+    });
+    request.on('error', reject);
+    request.end();
+  });
+}
+
+async function runHotUpdate() {
+  log.info('Hot-update: checking', HOT_UPDATE_URL);
+  for (const file of HOT_FILES) {
+    try {
+      const url = HOT_UPDATE_URL + '/' + file;
+      const dest = path.join(__dirname, file);
+      await downloadFile(url, dest);
+      log.info('Hot-update: updated', file);
+    } catch(e) {
+      log.warn('Hot-update: skipped', file, e.message);
+    }
+  }
+  log.info('Hot-update: done');
+}
 
 /* ------------------------------------------------------------------ */
 /* Logging                                                              */
@@ -201,7 +245,10 @@ ipcMain.handle('install-update', () => {
 /* ------------------------------------------------------------------ */
 /* Boot                                                                 */
 /* ------------------------------------------------------------------ */
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  /* Descarca fisierele noi de pe server, apoi deschide fereastra */
+  await runHotUpdate().catch(function(e) { log.warn('Hot-update failed:', e.message); });
+
   createWindow();
 
   setTimeout(() => {
