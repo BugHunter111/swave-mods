@@ -61,11 +61,7 @@
       "shortcutName": "swave mods",
       "installerIcon": "assets/icon.ico",
       "uninstallerIcon": "assets/icon.ico",
-      "installerHeaderIcon": "assets/icon.ico",
-      "installerHeader": "",
-      "installerLanguages": [
-        "Neutral"
-      ]
+      "installerHeaderIcon": "assets/icon.ico"
     },
     "icon": "assets/icon.ico"
   }

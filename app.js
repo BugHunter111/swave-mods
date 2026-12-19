@@ -125,13 +125,14 @@
     return val.en || val.ro || "";
   }
 
-  /* Etichetele de optiuni din NG_OPT_ITEMS sunt siruri simple; le trecem
-     prin translateMap daca exista, altfel le returnam ca atare. */
+  /* Etichetele de optiuni din NG_OPT_ITEMS pot fi siruri simple sau {ro, en} */
   function locOptText(val) {
     if (!val) return "";
-    var map = (window.NG_I18N_OPT_LABELS && window.NG_I18N_OPT_LABELS[state.lang]) || null;
-    if (map && typeof map[val] === "string") return map[val];
-    return val;
+    if (typeof val === "object") {
+      if (state.lang === "ro") return val.ro || val.en || "";
+      return val.en || val.ro || "";
+    }
+    return String(val);
   }
 
   /* Indexul neutru al unui item de optimizare: prima varianta fara castig
@@ -141,6 +142,13 @@
       if (!(it.fps[i] || 0)) return i;
     }
     return 0;
+  }
+
+  function optIsOff(it, idx) {
+    var opt = it.opts[idx];
+    if (!opt) return false;
+    var label = typeof opt === "object" ? (opt.en || "") : String(opt);
+    return label === "Off" || label === "Dezactivat";
   }
 
   /* Patch traduceri RO + titluri curate (fara emoji) pentru NG_CATEGORIES */
@@ -1780,7 +1788,7 @@
 
       card.classList.toggle("optimization-card--selected", isSel);
       card.classList.remove("optimization-card--not-available");
-      var isOff = it.opts[curIdx] === "Off";
+      var isOff = optIsOff(it, curIdx);
       card.classList.toggle("optimization-card--off", isOff);
 
       var fpsEl = card.querySelector(".optimization-card__fps");
@@ -1817,7 +1825,7 @@
       var fStr = f > 0 ? ("+" + f + " FPS") : (f < 0 ? (f + " FPS") : "");
       /* eticheta reala a optiunii curente, fara flip On/Off */
       var optLabel = locOptText(it.opts[curIdx]);
-      var isOff = it.opts[curIdx] === "Off";
+      var isOff = optIsOff(it, curIdx);
       return (
         '<button type="button" class="optimization-card' +
           (isSel ? " optimization-card--selected" : "") +

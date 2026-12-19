@@ -235,42 +235,51 @@ window.NG_OPT_ITEMS = [
   {
     key: "preset", icon: "gamepad", def: 0, premium: false,
     preview: "assets/mods/redux-network.jpg",
-    title: { ro: "Setari grafice", en: "Graphics settings" },
-    desc:  { ro: "Schimba profilul general de grafica al jocului. 'Do not change' pastreaza setarile tale actuale.", en: "Changes the overall graphics preset. 'Do not change' keeps your current in-game settings." },
-    opts: ["Do not change", "Low", "Medium", "High"], fps: [0, 18, 12, -5],
+    title: { ro: "Setări grafice", en: "Graphics settings" },
+    desc:  { ro: "Schimbă profilul general de grafică. 'Fără modificare' păstrează setările tale actuale din joc.", en: "Changes the overall graphics preset. 'Do not change' keeps your current in-game settings." },
+    opts: [
+      { ro: "Fără modificare", en: "Do not change" },
+      { ro: "Scăzut",          en: "Low"            },
+      { ro: "Mediu",           en: "Medium"          },
+      { ro: "Înalt",           en: "High"            }
+    ],
+    fps: [0, 35, 20, -10],
     noBar: false
   },
   {
     key: "distance", icon: "eye", def: 3, premium: false,
     preview: "assets/mods/redux-california.jpg",
-    title: { ro: "Distanta randare", en: "Render distance" },
-    desc:  { ro: "Modifica distanta de randare a obiectelor. Valorile negative cresc FPS, valorile pozitive imbunatatesc vizibilitatea.", en: "Changes object render distance. Negative values boost FPS, positive values improve visibility." },
+    title: { ro: "Distanță randare", en: "Render distance" },
+    desc:  { ro: "Modifică distanța de randare. Valorile negative cresc FPS, valorile pozitive îmbunătățesc vizibilitatea.", en: "Changes render distance. Negative values boost FPS, positive values improve visibility." },
     opts: ["-30%", "-20%", "-10%", "0%", "+10%", "+20%", "+30%"],
-    fps:  [30,      20,     10,    0,    -10,    -20,    -30],
+    fps:  [30, 20, 10, 0, -10, -20, -30],
     noBar: false
   },
   {
     key: "trash", icon: "trash", def: 1, premium: false,
     preview: "assets/mods/mod-highway-lights.jpg",
     title: { ro: "Obiecte inutile", en: "Garbage objects" },
-    desc:  { ro: "Crestere rapida de FPS prin eliminarea deseurilor de pe strazi si a ierbii pixelate. Reduce incarcarea pe RAM si VRAM. Elimina inghetarile si texturile ne-randate.", en: "Performance boost through the removal of junk objects and pixelated grass. Reduce the load on RAM and VRAM. We'll get rid of freezes and unrendered textures." },
-    opts: ["Off", "On"], fps: [0, 10],
+    desc:  { ro: "Elimină deșeurile de pe străzi și iarba pixelată. Reduce încărcarea pe RAM și VRAM. Rezolvă înghețările și texturile ne-randate.", en: "Removes street junk and pixelated grass. Reduces RAM and VRAM load. Fixes freezes and unrendered textures." },
+    opts: [{ ro: "Dezactivat", en: "Off" }, { ro: "Activat", en: "On" }],
+    fps: [0, 15],
     noBar: true
   },
   {
     key: "rain", icon: "rain", def: 1, premium: false,
     preview: "assets/plane.webp",
-    title: { ro: "Ploaie si zapada", en: "Rain and snow" },
-    desc:  { ro: "Activeaza sau dezactiveaza particulele meteo dinamice: ploaie, zapada, balti.", en: "Toggle dynamic rain, snow and puddle effects." },
-    opts: ["On", "Off"], fps: [0, 10],
+    title: { ro: "Ploaie", en: "Rain" },
+    desc:  { ro: "Activează sau dezactivează particulele de ploaie și bălțile dinamice.", en: "Toggle dynamic rain particles and puddle effects." },
+    opts: [{ ro: "Activat", en: "On" }, { ro: "Dezactivat", en: "Off" }],
+    fps: [0, 8],
     noBar: true
   },
   {
-    key: "shadows", icon: "shadow", def: 2, premium: false,
+    key: "shadows", icon: "shadow", def: 1, premium: false,
     preview: "assets/mods/mod-hanami.jpg",
     title: { ro: "Umbre", en: "Shadows" },
-    desc:  { ro: "Imbunatateste vizibilitatea in zonele intunecate si creste performanta jocului. Vom dezactiva toate umbrele si vei obtine FPS-ul maxim.", en: "Improves visibility in dark areas and boosts game performance. We will turn off all shadows, and you will get the maximum FPS." },
-    opts: ["On", "Off"], fps: [0, 25],
+    desc:  { ro: "Umbrele au cel mai mare impact asupra FPS-ului în oraș. Dezactivarea completă oferă cel mai mare câștig.", en: "Shadows have the biggest FPS impact in the city. Disabling them gives the highest gain." },
+    opts: [{ ro: "Activat", en: "On" }, { ro: "Dezactivat", en: "Off" }],
+    fps: [0, 30],
     noBar: true
   },
   /* ── ROW 2 ─────────────────────────────────────────────────────────── */
@@ -278,92 +287,126 @@ window.NG_OPT_ITEMS = [
     key: "particles", icon: "spark", def: 0, premium: false,
     preview: "assets/mods/mod-tracers.jpg",
     title: { ro: "Particule", en: "Particles" },
-    desc:  { ro: "Dezactiveaza toate particulele din joc: fum, zgarieturi masini, efecte din trageri si coliziuni cu obiecte. Sangele la impact e dezactivat implicit, dar poate fi restaurat activand 'Impact Effects'. Rezolva orice crash-uri din joc.", en: "Disables all particles in the game: smoke, car scratches, effects from gunfire and collisions with objects. Blood on impact is disabled by default, but can be restored by enabling 'Impact Effects'. Fix any crashes from the game." },
-    opts: ["On", "Off"], fps: [0, 6],
+    desc:  { ro: "Dezactivează particulele din joc: fum, zgârieturi mașini, efecte din trageri și coliziuni. Rezolvă crash-urile din joc.", en: "Disables particles: smoke, car scratches, gunfire and collision effects. Fixes game crashes." },
+    opts: [{ ro: "Activat", en: "On" }, { ro: "Dezactivat", en: "Off" }],
+    fps: [0, 10],
     noBar: true
   },
   {
     key: "lights", icon: "lamp", def: 0, premium: false,
     preview: "assets/mods/mod-highway-lights.jpg",
-    title: { ro: "Lumini stradale", en: "Brightness of street lights" },
-    desc:  { ro: "Controleaza intensitatea stalipilor de iluminat si a farurilor vehiculelor.", en: "Adjusts street lamp and vehicle headlight intensity." },
-    opts: ["Standard", "Medium", "Low", "Off"], fps: [0, 0, 0, 2],
+    title: { ro: "Lumini stradale", en: "Street lights" },
+    desc:  { ro: "Controlează intensitatea stâlpilor de iluminat. Reducerea sau dezactivarea lor crește FPS noaptea.", en: "Controls street lamp intensity. Reducing or disabling them boosts FPS at night." },
+    opts: [
+      { ro: "Standard",   en: "Standard" },
+      { ro: "Mediu",      en: "Medium"   },
+      { ro: "Scăzut",     en: "Low"      },
+      { ro: "Dezactivat", en: "Off"      }
+    ],
+    fps: [0, 3, 5, 8],
     noBar: false
   },
   {
     key: "roads", icon: "road", def: 0, premium: false,
     preview: "assets/mods/mod-highway-lights.jpg",
-    title: { ro: "Corectie vizibilitate sosele", en: "Fixing road visibility range" },
-    desc:  { ro: "Elimina blur-ul texturilor si ingalbenirea soselelor la distante mari. Folosim toate resursele calculatorului, ceea ce creste FPS-ul. Imbunatateste calitatea filtrarii. Setarile sunt compatibile cu placile video NVIDIA GTX si RTX.", en: "Eliminates texture blur and removes yellowing of roads at long distances. We use all computer resources, which increases FPS. Also improves filtering quality. Settings are compatible with NVIDIA GTX and RTX series graphics cards." },
-    opts: ["On", "Off"], fps: [0, 2],
+    title: { ro: "Corecție vizibilitate șosele", en: "Road visibility fix" },
+    desc:  { ro: "Elimină blur-ul texturilor și îngălbenirea șoselelor la distanțe mari. Crește FPS și calitatea filtrării.", en: "Removes texture blur and road yellowing at distance. Increases FPS and filtering quality." },
+    opts: [{ ro: "Activat", en: "On" }, { ro: "Dezactivat", en: "Off" }],
+    fps: [0, 5],
     noBar: true
   },
   {
     key: "fog", icon: "fog", def: 1, premium: false,
     preview: "assets/mods/mod-northern-lights.jpg",
-    title: { ro: "Ceata, stralucire si raze", en: "Fog, glare and rays" },
-    desc:  { ro: "Elimina ceata volumetrica si stralucirea excesiva a soarelui.", en: "Controls volumetric fog, lens glare, and god rays." },
-    opts: ["On", "Off"], fps: [0, 2],
+    title: { ro: "Ceață și raze", en: "Fog and rays" },
+    desc:  { ro: "Elimină ceața volumetrică și strălucirea excesivă a soarelui. Crește claritatea și FPS-ul.", en: "Removes volumetric fog and excessive sun glare. Improves clarity and FPS." },
+    opts: [{ ro: "Activat", en: "On" }, { ro: "Dezactivat", en: "Off" }],
+    fps: [0, 8],
     noBar: true
   },
   {
     key: "grass", icon: "grass", def: 1, premium: false,
     preview: "assets/forest.webp",
-    title: { ro: "Iarba", en: "Grass" },
-    desc:  { ro: "Densitatea si calitatea randarii ierbii in zonele din afara orasului.", en: "Grass density and rendering quality outside the city." },
-    opts: ["On", "Off"], fps: [0, 2],
+    title: { ro: "Iarbă", en: "Grass" },
+    desc:  { ro: "Dezactivarea ierbii crește semnificativ FPS-ul în zonele rurale și pe câmpii.", en: "Disabling grass significantly boosts FPS in rural areas and open fields." },
+    opts: [{ ro: "Activat", en: "On" }, { ro: "Dezactivat", en: "Off" }],
+    fps: [0, 12],
     noBar: true
   },
   /* ── ROW 3 ─────────────────────────────────────────────────────────── */
   {
     key: "filter", icon: "filter", def: 0, premium: false,
     preview: "assets/mods/redux-california.jpg",
-    title: { ro: "Filtru culoare", en: "Filter" },
-    desc:  { ro: "Filtru de culoare post-procesare. Alege un preset vizual sau dezactiveaza complet.", en: "Post-processing color filter. Choose a visual preset or disable completely." },
-    opts: ["Off", "Saturation +20%", "Saturation +40%", "Saturation +60%", "Evolution", "Light Day", "Snow"],
-    fps:  [0, 0, 0, 0, 0, 0, 0],
+    title: { ro: "Filtru culoare", en: "Color filter" },
+    desc:  { ro: "Filtru de culoare post-procesare. Alege un preset vizual sau dezactivează complet.", en: "Post-processing color filter. Choose a visual preset or disable completely." },
+    opts: [
+      { ro: "Dezactivat",    en: "Off"             },
+      { ro: "Saturație +20%", en: "Saturation +20%" },
+      { ro: "Saturație +40%", en: "Saturation +40%" },
+      { ro: "Saturație +60%", en: "Saturation +60%" },
+      { ro: "Evolution",     en: "Evolution"        },
+      { ro: "Zi luminoasă",  en: "Light Day"        },
+      { ro: "Zăpadă",        en: "Snow"             }
+    ],
+    fps: [0, 0, 0, 0, 0, 0, 0],
     noBar: false
   },
   {
     key: "grassFlicker", icon: "grassFlicker", def: 0, premium: false,
     preview: "assets/forest.webp",
-    title: { ro: "Reparare palpaire iarba", en: "Fixing Grass Flickering" },
-    desc:  { ro: "Repara palpaierea ierbii care apare la anumite setari grafice.", en: "Fixes grass flickering that appears at certain graphics settings." },
-    opts: ["On", "Off"], fps: [0, 0],
+    title: { ro: "Reparare pâlpâire iarbă", en: "Grass flickering fix" },
+    desc:  { ro: "Repară pâlpâirea ierbii care apare la anumite setări grafice.", en: "Fixes grass flickering at certain graphics settings." },
+    opts: [{ ro: "Activat", en: "On" }, { ro: "Dezactivat", en: "Off" }],
+    fps: [0, 3],
     noBar: true
   },
   {
     key: "brightNights", icon: "moon", def: 0, premium: false,
     preview: "assets/mods/mod-northern-lights.jpg",
-    title: { ro: "Nopti luminoase", en: "Bright Nights" },
-    desc:  { ro: "Ajusteaza luminozitatea scenelor nocturne pentru vizibilitate mai buna in PvP si RP.", en: "Adjusts nighttime brightness for better visibility in PvP and RP situations." },
-    opts: ["Standard", "+20%", "+40%", "+60%", "+80%", "+100%"],
-    fps:  [0, 0, 0, 0, 0, 0],
+    title: { ro: "Nopți luminoase", en: "Bright nights" },
+    desc:  { ro: "Ajustează luminozitatea scenelor nocturne pentru vizibilitate mai bună în PvP și RP.", en: "Adjusts nighttime brightness for better visibility in PvP and RP." },
+    opts: [
+      { ro: "Standard", en: "Standard" },
+      { ro: "+20%",     en: "+20%"     },
+      { ro: "+40%",     en: "+40%"     },
+      { ro: "+60%",     en: "+60%"     },
+      { ro: "+80%",     en: "+80%"     },
+      { ro: "+100%",    en: "+100%"    }
+    ],
+    fps: [0, 0, 0, 0, 0, 0],
     noBar: false
   },
   {
     key: "aoShadows", icon: "shadow", def: 0, premium: false,
     preview: "assets/mods/redux-evolved.jpg",
-    title: { ro: "Umbre AO imbunatatite", en: "Enhanced AO shadows" },
-    desc:  { ro: "Adauga profunzime si umbre de contact in jurul cladirilor si masinilor.", en: "Adds enhanced ambient occlusion contact shadows around buildings and vehicles." },
-    opts: ["Standard", "+25%", "+50%", "+75%", "+100%"],
-    fps:  [0, 0, 0, 0, 0],
+    title: { ro: "Ocluzie ambientală", en: "Ambient occlusion" },
+    desc:  { ro: "Adaugă profunzime și umbre de contact în jurul clădirilor și mașinilor. Dezactivarea crește FPS.", en: "Adds depth and contact shadows around buildings and vehicles. Disabling boosts FPS." },
+    opts: [
+      { ro: "Standard", en: "Standard" },
+      { ro: "+25%",     en: "+25%"     },
+      { ro: "+50%",     en: "+50%"     },
+      { ro: "+75%",     en: "+75%"     },
+      { ro: "+100%",    en: "+100%"    }
+    ],
+    fps: [0, 0, 0, 0, 0],
     noBar: false
   },
   {
     key: "interiors", icon: "box", def: 0, premium: false,
     preview: "assets/mods/redux-evolved.jpg",
     title: { ro: "Interioare clare", en: "Clear interiors" },
-    desc:  { ro: "Imbunatateste vizibilitatea interioarele cladirilor.", en: "Improves visibility inside building interiors." },
-    opts: ["On", "Off"], fps: [0, 2],
+    desc:  { ro: "Îmbunătățește vizibilitatea în interioarele clădirilor.", en: "Improves visibility inside building interiors." },
+    opts: [{ ro: "Activat", en: "On" }, { ro: "Dezactivat", en: "Off" }],
+    fps: [0, 3],
     noBar: true
   },
   {
     key: "snow", icon: "snowflake", def: 1, premium: false,
     preview: "assets/plane.webp",
-    title: { ro: "Zapada server", en: "Server-side snow" },
-    desc:  { ro: "Nu iti place atmosfera de iarna? Aceasta setare elimina zapada de pe server fara a modifica fizica jocului. Nu are impact asupra FPS.", en: "Not a fan of the winter vibe? This setting removes server-side snow without changing the game physics. It has no impact on FPS." },
-    opts: ["On", "Off"], fps: [0, 0],
+    title: { ro: "Zăpadă server", en: "Server-side snow" },
+    desc:  { ro: "Elimină zăpada de pe server fără a modifica fizica jocului. Nu are impact asupra FPS.", en: "Removes server-side snow without changing game physics. No FPS impact." },
+    opts: [{ ro: "Activat", en: "On" }, { ro: "Dezactivat", en: "Off" }],
+    fps: [0, 0],
     noBar: true
   }
 ];
