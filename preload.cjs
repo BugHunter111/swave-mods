@@ -29,3 +29,5 @@ contextBridge.exposeInMainWorld('updater', {
   onStatus: (cb) => subscribe('update-status', cb),
   onProgress: (cb) => subscribe('update-progress', cb)
 });
+
+contextBridge.exposeInMainWorld('hotReload', () => ipcRenderer.invoke('hot-reload'));

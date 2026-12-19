@@ -224,6 +224,14 @@ function onWindowAllClosed() {
   if (process.platform !== 'darwin') app.quit();
 }
 
+ipcMain.handle('hot-reload', async () => {
+  log.info('Hot-reload triggered by user');
+  await runHotUpdate().catch(e => log.warn('Hot-reload failed:', e.message));
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.reloadIgnoringCache();
+  }
+});
+
 ipcMain.handle('install-update', () => {
   if (updateState.status !== 'downloaded') {
     return false;

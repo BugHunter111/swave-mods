@@ -3126,12 +3126,23 @@
     var installUpdateBtn = document.getElementById("sInstallUpdateBtn");
 
     if (checkUpdateBtn) checkUpdateBtn.addEventListener("click", function () {
-      updateUi.status = "checking";
-      updateUi.message = null;
-      updateUi.version = null;
-      updateUi.percent = 0;
-      renderUpdateSection();
-      invokeUpdater("checkForUpdates");
+      if (window.updater) {
+        updateUi.status = "checking";
+        updateUi.message = null;
+        updateUi.version = null;
+        updateUi.percent = 0;
+        renderUpdateSection();
+        invokeUpdater("checkForUpdates");
+      } else {
+        /* Hot-update: descarca fisierele noi si reporneste */
+        checkUpdateBtn.disabled = true;
+        checkUpdateBtn.textContent = "Se actualizeaza...";
+        if (window.hotReload && typeof window.hotReload === "function") {
+          window.hotReload();
+        } else {
+          window.location.reload(true);
+        }
+      }
     });
 
     if (retryUpdateBtn) retryUpdateBtn.addEventListener("click", function () {
