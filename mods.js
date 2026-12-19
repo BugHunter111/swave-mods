@@ -1,6 +1,6 @@
-// Numele aplicatiei. Schimba-l aici.
+﻿// Numele aplicatiei. Schimba-l aici.
 window.APP = {
-  name: "Studio",
+  name: "swave mods gen",
   mark: "S"
 };
 

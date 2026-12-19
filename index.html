@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Network Graphics — FiveM</title>
-  <link rel="dns-prefetch" href="https://api.networkgraphics.app" />
-  <link rel="preconnect" href="https://api.networkgraphics.app" crossorigin />
+  <title>swave mods — FiveM</title>
+  <link rel="dns-prefetch" href="https://api.swavemods.app" />
+  <link rel="preconnect" href="https://api.swavemods.app" crossorigin />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <canvas class="snow-canvas" id="snowCanvas"></canvas>
   <div class="app__container" id="appRoot">
     <div class="app__background">
       <div class="background-ellipse"></div>
@@ -16,7 +17,7 @@
         <img class="background-pattern__svg" src="assets/topo.svg" alt="" />
         <img class="background-pattern__ice" id="iceOverlay" src="assets/ice-background.png" alt="" />
       </div>
-      <canvas class="snow-canvas" id="snowCanvas"></canvas>
+      <canvas class="snow-canvas" id="snowCanvas" style="display:none;"></canvas>
     </div>
 
     <div class="app__window-controls-wrapper">

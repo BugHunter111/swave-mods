@@ -1,4 +1,4 @@
-@font-face {
+﻿@font-face {
   font-family: "Inter";
   src: local("Inter"), url("./fonts/Inter-Variable.ttf") format("truetype");
   font-display: swap;
@@ -140,12 +140,13 @@ button, input {
 
 /* Snowfall canvas */
 .snow-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
   pointer-events: none;
-  z-index: 2;
+  z-index: 999999;
   opacity: 0;
   transition: opacity 0.4s ease;
 }
@@ -376,7 +377,7 @@ button, input {
   height: 0;
 }
 
-/* Standard Buttons (Network Graphics exact styles) */
+/* Standard Buttons (swave mods exact styles) */
 .button {
   border: none;
   border-radius: 15px;
@@ -516,7 +517,7 @@ button, input {
   cursor: default;
 }
 
-/* Keyframes & View Entrance Animations (Network Graphics GSAP parity) */
+/* Keyframes & View Entrance Animations (swave mods GSAP parity) */
 @keyframes ngFadeUp {
   from {
     opacity: 0;
@@ -1141,6 +1142,10 @@ button, input {
   background: rgba(197, 31, 55, 0.22);
   color: #ff6b7f;
 }
+.optimization-mod-info__tag.tag--zero {
+  background: rgba(244, 247, 255, 0.07);
+  color: rgba(244, 247, 255, 0.45);
+}
 
 .optimization-notification {
   padding: 0 6px 0 18px;
@@ -1149,17 +1154,25 @@ button, input {
   align-items: center;
   gap: 14px;
   height: 45px;
-  background: linear-gradient(90deg, rgba(66, 72, 103, 0.68), rgba(40, 44, 62, 0.68));
+  background: rgba(197, 31, 55, 0.18);
+  border: 1px solid rgba(197, 31, 55, 0.35);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   font-size: 14px;
   position: relative;
   overflow: hidden;
   animation: ngFadeIn 0.2s ease;
 }
 .optimization-notification--subscription {
-  background: rgba(22, 23, 29, 0.8);
+  background: rgba(22, 23, 29, 0.5);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 .optimization-notification.danger {
-  background: linear-gradient(90deg, rgba(212, 46, 70, 0.68), rgba(212, 46, 70, 0.25));
+  background: rgba(212, 46, 70, 0.22);
+  border: 1px solid rgba(212, 46, 70, 0.4);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 .optimization-notification.pulse {
   animation: ngPulseDanger 0.6s ease 2;
@@ -1275,8 +1288,8 @@ button, input {
   grid-auto-rows: 150px;
   gap: 10px;
   padding: 6px 4px;
-  height: 162px;
-  overflow-y: auto;
+  height: 166px;
+  overflow-y: scroll;
   scroll-snap-type: y mandatory;
   scroll-behavior: smooth;
   scrollbar-width: none;
@@ -1322,6 +1335,7 @@ button, input {
   border: none;
   text-align: left;
   color: #f4f7ff;
+  scroll-snap-align: start;
   transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease;
   cursor: pointer;
   overflow: hidden;
@@ -1699,7 +1713,7 @@ button, input {
   font-family: "Inter SemiBold", sans-serif;
 }
 
-/* Mod Grid & Cards (16:9 Network Graphics style) */
+/* Mod Grid & Cards (16:9 swave mods style) */
 .layout-mods {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
@@ -2272,6 +2286,80 @@ button, input {
   gap: 6px;
 }
 
+/* Application Updates */
+.settings-update {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.settings-update__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.settings-update__version {
+  margin-top: 3px;
+  font-size: 13px;
+  color: rgba(244, 247, 255, 0.4);
+  font-variant-numeric: tabular-nums;
+}
+.settings-update__status,
+.settings-update__progress {
+  width: 100%;
+}
+.settings-update__status-text {
+  display: block;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(244, 247, 255, 0.6);
+  background: rgba(244, 247, 255, 0.04);
+  border: 1px solid rgba(244, 247, 255, 0.08);
+}
+.settings-update__status-text--ok { color: #2ecc71; }
+.settings-update__status-text--info { color: #3a8ef5; }
+.settings-update__status-text--error { color: #ff6b7f; }
+.settings-update__bar {
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(244, 247, 255, 0.08);
+}
+.settings-update__bar > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 2px;
+  background: #3a8ef5;
+  transition: width 0.25s ease;
+}
+.settings-update__progress-text {
+  margin-top: 5px;
+  font-size: 11px;
+  color: rgba(244, 247, 255, 0.4);
+  font-variant-numeric: tabular-nums;
+}
+.settings-update__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.settings-update__install {
+  background: #2ecc71;
+  color: #121318;
+}
+.settings-update__install:hover { background: #43d889; }
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+.settings-update [hidden] { display: none !important; }
+
 /* Range Slider (smooth filled track, applies on release) */
 .range-slider {
   position: relative;
@@ -2764,7 +2852,7 @@ button, input {
   font-family: "Inter SemiBold", sans-serif;
 }
 
-/* Top Notification Toast (exact Network Graphics style) */
+/* Top Notification Toast (exact swave mods style) */
 .notification {
   position: fixed;
   top: 20px;
@@ -2774,11 +2862,13 @@ button, input {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #16171d;
-  border: 1px solid rgba(244, 247, 255, 0.08);
+  background: rgba(197, 31, 55, 0.18);
+  border: 1px solid rgba(197, 31, 55, 0.35);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-radius: 15px;
   padding: 12px 18px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
   animation: ngNotifDrop 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   max-width: 90vw;
 }

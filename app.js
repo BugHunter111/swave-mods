@@ -1,8 +1,8 @@
-/* Network Graphics Studio â€” Full Application Controller (All 1,129 Mods + 13 Redux Packs) */
+﻿/* swave mods — Full Application Controller (All 1,129 Mods + 13 Redux Packs) */
 (function () {
   "use strict";
 
-  var STORAGE_KEY = "ng_studio_state_v2";
+  var STORAGE_KEY = "sm_swavemodsgen_state_v2";
   var PUBLIC_ID = "NTW-4054-8821";
   var USERNAME = "mgl.oficiali";
   var PAGE_STEP = 60;
@@ -44,13 +44,14 @@
   }
 
   var state = {
-    route: "graphics", // graphics | graphics-detail | graphics-install | optimization | mods | mod-detail | mods-old | settings
+    route: "graphics", // graphics | graphics-detail | graphics-install | optimization | mods | mod-detail | mods-old | settings | custom-preset | custom-preset-install
     lang: saved.lang || "ro",
     isGold: !!saved.isGold,
     goldPlan: saved.goldPlan || "year",
     scale: typeof saved.scale === "number" ? saved.scale : 1,
     gtaDir: initGtaDir,
     snowEnabled: !!saved.snowEnabled,
+    seasonEffect: saved.seasonEffect || "none",
     installedMods: saved.installedMods || {
       "1932": { date: "17.12.2026" },
       "1591": { date: "17.12.2026" },
@@ -65,9 +66,11 @@
     optUnsavedDanger: false,
 
     // View states
-    gfxSelectedId: (window.NG_GRAPHICS_MODS && window.NG_GRAPHICS_MODS[0] && window.NG_GRAPHICS_MODS[0].id) || 1,
+    gfxSelectedId: (window.SM_GRAPHICS_MODS && window.SM_GRAPHICS_MODS[0] && window.SM_GRAPHICS_MODS[0].id) || 1,
     gfxGalleryIdx: 0,
     gfxPresetIdx: 0,
+    customPresets: Array.isArray(saved.customPresets) ? saved.customPresets : [],
+    customPresetDraft: null,
     libTab: "library", // library | installed
     libSort: "new", // new | popular
     libCat: "all",
@@ -95,6 +98,20 @@
     dlDone: Array.isArray(saved.dlDone) ? saved.dlDone : []
   };
 
+  /* Auto-updater state is kept outside persisted app state on purpose:
+     update availability is runtime data and must not change user settings. */
+  var updateUi = {
+    status: "idle",
+    version: null,
+    installedVersion: null,
+    percent: 0,
+    transferred: 0,
+    total: 0,
+    bytesPerSecond: 0,
+    message: null
+  };
+  var updaterBound = false;
+
   function defaultOptMap() {
     var map = {};
     (window.NG_OPT_ITEMS || []).forEach(function (o) { map[o.key] = o.def; });
@@ -104,9 +121,26 @@
   function locText(val) {
     if (!val) return "";
     if (typeof val === "string") return val;
-    if (state.lang === "ro") return val.ro || val.en || val.de || val.ru || "";
-    if (state.lang === "ru") return val.ru || val.en || val.de || "";
-    return val[state.lang] || val.en || val.de || val.ru || "";
+    if (state.lang === "ro") return val.ro || val.en || "";
+    return val.en || val.ro || "";
+  }
+
+  /* Etichetele de optiuni din NG_OPT_ITEMS sunt siruri simple; le trecem
+     prin translateMap daca exista, altfel le returnam ca atare. */
+  function locOptText(val) {
+    if (!val) return "";
+    var map = (window.NG_I18N_OPT_LABELS && window.NG_I18N_OPT_LABELS[state.lang]) || null;
+    if (map && typeof map[val] === "string") return map[val];
+    return val;
+  }
+
+  /* Indexul neutru al unui item de optimizare: prima varianta fara castig
+     sau pierdere de FPS. Indexul 0 nu e intotdeauna cel neutru. */
+  function optNeutralIdx(it) {
+    for (var i = 0; i < it.fps.length; i++) {
+      if (!(it.fps[i] || 0)) return i;
+    }
+    return 0;
   }
 
   /* Patch traduceri RO + titluri curate (fara emoji) pentru NG_CATEGORIES */
@@ -206,7 +240,7 @@
     });
   })();
 
-  // Merge custom mods from mods.js (window.MODS) with full 1,129 Network Graphics catalog
+  // Merge custom mods from mods.js (window.MODS) with full 1,129 swave mods Catalog
   var cachedMergedMods = null;
   function getAllMods() {
     if (!cachedMergedMods) {
@@ -268,6 +302,8 @@
         scale: state.scale,
         gtaDir: state.gtaDir,
         snowEnabled: state.snowEnabled,
+        seasonEffect: state.seasonEffect,
+        customPresets: state.customPresets,
         installedMods: state.installedMods,
         installedGraphics: state.installedGraphics,
         pastMods: state.pastMods,
@@ -303,7 +339,7 @@
   }
 
   function findGfx(id) {
-    return (window.NG_GRAPHICS_MODS || []).find(function (g) { return Number(g.id) === Number(id); }) || window.NG_GRAPHICS_MODS[0];
+    return (window.SM_GRAPHICS_MODS || []).find(function (g) { return Number(g.id) === Number(id); }) || window.SM_GRAPHICS_MODS[0];
   }
 
   var toastTimer = null;
@@ -354,42 +390,137 @@
   function syncSnowEffect() {
     var ice = document.getElementById("iceOverlay");
     var canvas = document.getElementById("snowCanvas");
-    if (ice) ice.classList.toggle("visible", state.snowEnabled);
+    var season = state.seasonEffect || "none";
+    var active = season !== "none";
+    if (ice) ice.classList.toggle("visible", season === "winter");
     if (!canvas) return;
-    canvas.classList.toggle("visible", state.snowEnabled);
-    if (state.snowEnabled && !snowRaf) {
+    canvas.style.opacity = active ? "1" : "0";
+    canvas.classList.toggle("visible", active);
+    if (active && !snowRaf) {
       var ctx = canvas.getContext("2d");
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      if (!flakes.length) {
-        for (var i = 0; i < 65; i++) {
-          flakes.push({
-            x: Math.random() * canvas.width,
-            y: Math.random() * canvas.height,
-            r: 1 + Math.random() * 2.2,
-            s: 0.4 + Math.random() * 1.1,
-            d: (Math.random() - 0.5) * 0.5
-          });
+      canvas.width = window.screen.width;
+      canvas.height = window.screen.height;
+      flakes = [];
+      for (var i = 0; i < 55; i++) {
+        flakes.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: 5 + Math.random() * 7,
+          s: 0.3 + Math.random() * 0.5,
+          d: (Math.random() - 0.5) * 0.3,
+          rot: Math.random() * Math.PI * 2,
+          sway: Math.random() * Math.PI * 2,
+          swaySpeed: 0.005 + Math.random() * 0.01
+        });
+      }
+
+      function drawWinter(ctx, f) {
+        var r = f.r;
+        ctx.strokeStyle = "rgba(244,247,255,0.75)";
+        ctx.lineWidth = r * 0.35;
+        ctx.lineCap = "round";
+        for (var a = 0; a < 6; a++) {
+          ctx.save();
+          ctx.rotate(a * Math.PI / 3);
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, -r * 0.5); ctx.lineTo(r * 0.28, -r * 0.72); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, -r * 0.5); ctx.lineTo(-r * 0.28, -r * 0.72); ctx.stroke();
+          ctx.restore();
         }
       }
-      function tick() {
-        if (!state.snowEnabled) { snowRaf = null; return; }
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "rgba(244,247,255,0.55)";
-        flakes.forEach(function (f) {
+
+      function drawLeaf(ctx, f, r, colorInner, colorOuter) {
+        ctx.save();
+        ctx.scale(r / 10, r / 10);
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.bezierCurveTo(5, -6, 7, 0, 5, 6);
+        ctx.bezierCurveTo(3, 10, -3, 10, -5, 6);
+        ctx.bezierCurveTo(-7, 0, -5, -6, 0, -10);
+        ctx.fillStyle = colorInner;
+        ctx.fill();
+        ctx.strokeStyle = colorOuter;
+        ctx.lineWidth = 0.7;
+        ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, 9); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -4); ctx.bezierCurveTo(4, -1, 5, 3, 3, 7); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -4); ctx.bezierCurveTo(-4, -1, -5, 3, -3, 7); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawAutumn(ctx, f) {
+        var cols = [
+          ["rgba(220,80,20,0.85)","rgba(160,40,0,0.7)"],
+          ["rgba(230,120,30,0.85)","rgba(170,70,10,0.7)"],
+          ["rgba(200,150,30,0.85)","rgba(140,90,10,0.7)"],
+          ["rgba(180,60,20,0.85)","rgba(120,30,0,0.7)"]
+        ];
+        var c = cols[Math.floor(f.rot * 3) % cols.length];
+        drawLeaf(ctx, f, f.r, c[0], c[1]);
+      }
+
+      function drawSpring(ctx, f) {
+        var r = f.r * 1.1;
+        ctx.save();
+        ctx.scale(r / 10, r / 10);
+        var cols = ["rgba(255,182,215,0.88)","rgba(255,160,200,0.85)","rgba(250,200,225,0.88)","rgba(255,140,185,0.85)"];
+        var col = cols[Math.floor(f.sway * 3) % cols.length];
+        for (var p = 0; p < 5; p++) {
+          ctx.save();
+          ctx.rotate(p * Math.PI * 2 / 5);
           ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(3, -2, 4, -6, 0, -9);
+          ctx.bezierCurveTo(-4, -6, -3, -2, 0, 0);
+          ctx.fillStyle = col;
           ctx.fill();
+          ctx.strokeStyle = "rgba(220,100,150,0.4)";
+          ctx.lineWidth = 0.4;
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, 1.2, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,220,100,0.9)";
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawSummer(ctx, f) {
+        var cols = [
+          ["rgba(80,170,50,0.85)","rgba(40,120,20,0.7)"],
+          ["rgba(60,150,40,0.85)","rgba(30,100,15,0.7)"],
+          ["rgba(100,190,60,0.85)","rgba(55,135,25,0.7)"]
+        ];
+        var c = cols[Math.floor(f.rot * 2) % cols.length];
+        drawLeaf(ctx, f, f.r, c[0], c[1]);
+      }
+
+      function tick() {
+        var curSeason = state.seasonEffect || "none";
+        if (curSeason === "none") { snowRaf = null; return; }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        flakes.forEach(function (f) {
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rot);
+          if (curSeason === "winter") drawWinter(ctx, f);
+          else if (curSeason === "spring") drawSpring(ctx, f);
+          else if (curSeason === "summer") drawSummer(ctx, f);
+          else if (curSeason === "autumn") drawAutumn(ctx, f);
+          ctx.restore();
           f.y += f.s;
-          f.x += f.d;
-          if (f.y > canvas.height) { f.y = -5; f.x = Math.random() * canvas.width; }
-          if (f.x > canvas.width) f.x = 0;
-          if (f.x < 0) f.x = canvas.width;
+          f.sway += f.swaySpeed;
+          f.x += f.d + Math.sin(f.sway) * 0.5;
+          f.rot += (curSeason === "winter") ? 0.008 : 0.015;
+          if (f.y > canvas.height + 10) { f.y = -10; f.x = Math.random() * canvas.width; }
+          if (f.x > canvas.width + 10) f.x = -10;
+          if (f.x < -10) f.x = canvas.width + 10;
         });
         snowRaf = requestAnimationFrame(tick);
       }
       snowRaf = requestAnimationFrame(tick);
     }
+    if (!active) { flakes = []; snowRaf = null; }
   }
 
   /* ------------------------------------------------------------------ */
@@ -399,7 +530,12 @@
     var total = 0;
     window.NG_OPT_ITEMS.forEach(function (item) {
       var idx = state.optCur[item.key] || 0;
-      total += item.fps[idx] || 0;
+      /* delta fata de prima optiune cu fps 0 (starea neutra) */
+      var neutralFps = 0;
+      for (var n = 0; n < item.fps.length; n++) {
+        if (!(item.fps[n] || 0)) { neutralFps = 0; break; }
+      }
+      total += (item.fps[idx] || 0) - neutralFps;
     });
     return total;
   }
@@ -498,7 +634,7 @@
     saveState();
 
     var tr = t();
-    showToast(tr.notification.installDoneTitle, job.title + " â€” " + tr.notification.installDoneSub);
+    showToast(tr.notification.installDoneTitle, job.title + " — " + tr.notification.installDoneSub);
 
     startNextDownload();
     renderMainContent();
@@ -554,7 +690,7 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Audio Preview (Real Network Graphics MP3 + Web Audio fallback)     */
+  /* Audio Preview (Real swave mods MP3 + Web Audio fallback)     */
   /* ------------------------------------------------------------------ */
   var currentAudioEl = null;
   var audioCtx = null;
@@ -701,7 +837,7 @@
 
     var html =
       '<div class="floating-bar floating-bar--no-anim" id="floatingBar"><div class="floating-bar__block"></div></div>' +
-      '<div class="main-menu__logo" id="ngLogoBtn" title="Network Graphics (Click: Snowfall)">' + window.NG_ICONS.logo + "</div>";
+      '<div class="main-menu__logo" id="ngLogoBtn" title="Swave Mods (Click: Snowfall)">' + window.NG_ICONS.logo + "</div>";
 
     items.forEach(function (it) {
       html +=
@@ -727,8 +863,6 @@
     sidebarMounted = true;
 
     document.getElementById("ngLogoBtn").addEventListener("click", function () {
-      state.snowEnabled = !state.snowEnabled;
-      saveState();
       syncSnowEffect();
     });
 
@@ -898,28 +1032,45 @@
 
   function renderGraphicsView(root) {
     var tr = t();
-    var packs = window.NG_GRAPHICS_MODS || [];
-    var sel = findGfx(state.gfxSelectedId);
+    var packs = (window.SM_GRAPHICS_MODS || []).concat(
+      state.customPresets.map(function(cp) {
+        return {
+          id: cp.id,
+          title: { en: cp.title, ro: cp.title },
+          imgLocal: cp.photos && cp.photos[0] ? cp.photos[0] : "",
+          imgRemote: "",
+          tiers: [],
+          photos: cp.photos || [],
+          desc: { en: cp.desc, ro: cp.desc },
+          custom: true
+        };
+      })
+    );
+    var sel = packs.find(function(p) { return String(p.id) === String(state.gfxSelectedId); }) || packs[0];
     var animateEntrance = lastRenderedRoute !== "graphics";
 
     function renderCardItem(p, idx, isClone) {
-      var active = Number(p.id) === Number(sel.id);
-      var pInstalled = state.installedGraphics && Number(state.installedGraphics.id) === Number(p.id);
+      var active = Number(p.id) === Number(state.gfxSelectedId) || String(p.id) === String(state.gfxSelectedId);
+      var pInstalled = state.installedGraphics && (Number(state.installedGraphics.id) === Number(p.id) || String(state.installedGraphics.id) === String(p.id));
       var pTiers = p.tiers || [];
       var pBest = pTiers.indexOf("best") !== -1;
       var pGold = pTiers.indexOf("premium") !== -1;
       var pTitle = locText(p.title);
+      var isCustom = !!p.custom;
       return (
         '<div class="graphics-modifications-card' + (active ? " active" : "") + (!isClone && animateEntrance ? " anim-card-stagger" : "") + '" style="--stagger-i:' + Math.min(idx, 12) + '" data-gfx-card="' + p.id + '">' +
-          '<img class="graphics-modifications-card__img" decoding="async" src="' + esc(p.imgLocal || p.imgRemote) + '" onerror="this.src=\'' + esc(p.imgRemote || "assets/mods/redux-network.jpg") + '\'" alt="' + esc(pTitle) + '" />' +
+          (p.photos && p.photos[0]
+            ? '<img class="graphics-modifications-card__img" decoding="async" src="' + esc(p.photos[0]) + '" alt="' + esc(pTitle) + '" />'
+            : '<img class="graphics-modifications-card__img" decoding="async" src="' + esc(p.imgLocal || p.imgRemote || "") + '" onerror="this.src=\'' + esc(p.imgRemote || "assets/mods/redux-network.jpg") + '\'" alt="' + esc(pTitle) + '" />') +
           '<div class="graphics-modifications-card__shade"></div>' +
           (pBest ? '<div class="graphics-modifications-card__best-tag">' + esc(tr.tags.best) + "</div>" : "") +
           (p.logoLocal
             ? '<img class="graphics-modifications-card__logo" src="' + esc(p.logoLocal) + '" alt="' + esc(pTitle) + '" />'
             : '<div class="graphics-modifications-card__logo-text">' + esc(pTitle) + "</div>") +
           '<div class="graphics-modifications-card__tags">' +
-            (pGold ? window.NG_ICONS.gold : window.NG_ICONS.free) +
+            (isCustom ? '<span style="font-size:10px;opacity:0.7;color:#f4f7ff;">Personal</span>' : (pGold ? window.NG_ICONS.gold : window.NG_ICONS.free)) +
             (pInstalled ? '<span style="color:#2ecc71;display:flex;">' + window.NG_ICONS.check + "</span>" : "") +
+            (isCustom ? '<button type="button" class="mod-card__icon" data-gfx-delete-custom="' + p.id + '" title="Șterge definitiv" style="color:#ff6b7f;background:transparent;border:none;cursor:pointer;display:flex;align-items:center;">' + window.NG_ICONS.deleteIcon + "</button>" : "") +
           "</div>" +
         "</div>"
       );
@@ -947,6 +1098,7 @@
         '<div class="graphics-modifications-card-slider-container' + (animateEntrance ? " anim-slide-up" : "") + '">' +
           '<div class="graphics-slider-header">' +
             '<span class="graphics-slider-header__title">' + esc(tr.graphics.collectionTitle) + " (" + packs.length + ")</span>" +
+            '<button type="button" class="button button--white-text" id="gfxAddPresetBtn" style="padding:6px 14px;font-size:13px;height:auto;display:flex;align-items:center;gap:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Preset nou</button>' +
           "</div>" +
           '<div class="gfx-grid-wrap">' +
             '<div class="gfx-loop-viewport" id="gfxViewport">' +
@@ -954,8 +1106,8 @@
             "</div>" +
             (hasTwoPages
               ? '<div class="opt-pagination" id="gfxPagination">' +
-                  '<button type="button" class="opt-pagination__dot active" id="gfxDot0" title="1â€“8"></button>' +
-                  '<button type="button" class="opt-pagination__dot" id="gfxDot1" title="9â€“' + packs.length + '"></button>' +
+                  '<button type="button" class="opt-pagination__dot active" id="gfxDot0" title="1–8"></button>' +
+                  '<button type="button" class="opt-pagination__dot" id="gfxDot1" title="9–' + packs.length + '"></button>' +
                 "</div>"
               : "") +
           "</div>" +
@@ -963,6 +1115,12 @@
       "</div>";
 
     bindGfxInfoActions();
+
+    var gfxAddBtn = document.getElementById("gfxAddPresetBtn");
+    if (gfxAddBtn) gfxAddBtn.addEventListener("click", function () {
+      state.customPresetDraft = { title: "", desc: "", photos: [] };
+      navigateTo("custom-preset");
+    });
 
     var track = document.getElementById("gfxLoopTrack");
     var viewport = document.getElementById("gfxViewport");
@@ -1013,21 +1171,45 @@
       });
     }
 
+    root.querySelectorAll("[data-gfx-delete-custom]").forEach(function(btn) {
+      btn.addEventListener("click", function(e) {
+        e.stopPropagation();
+        var pid = btn.getAttribute("data-gfx-delete-custom");
+        var preset = state.customPresets.find(function(cp) { return String(cp.id) === String(pid); });
+        var ptitle = preset ? preset.title : "Preset";
+        state.dialog = {
+          title: "Șterge preset",
+          desc: "Ștergi \"" + ptitle + "\" definitiv. Nu se poate recupera.",
+          confirmText: "Șterge definitiv",
+          variant: "red",
+          onConfirm: function() {
+            state.customPresets = state.customPresets.filter(function(cp) { return String(cp.id) !== String(pid); });
+            if (state.installedGraphics && String(state.installedGraphics.id) === String(pid)) state.installedGraphics = null;
+            if (String(state.gfxSelectedId) === String(pid)) state.gfxSelectedId = (window.SM_GRAPHICS_MODS && window.SM_GRAPHICS_MODS[0]) ? window.SM_GRAPHICS_MODS[0].id : 1;
+            saveState();
+            showToast("Preset șters", ptitle);
+            renderMainContent();
+          }
+        };
+        renderOverlays();
+      });
+    });
+
     root.querySelectorAll("[data-gfx-card]").forEach(function (card) {
-      var id = Number(card.getAttribute("data-gfx-card"));
+      var rawId = card.getAttribute("data-gfx-card");
+      var id = isNaN(rawId) ? rawId : Number(rawId);
       card.addEventListener("mouseenter", function () {
-        var p = findGfx(id);
+        var p = packs.find(function(pk) { return String(pk.id) === String(rawId); });
         if (p && p.gallery) p.gallery.slice(0, 3).forEach(prefetchUrl);
       });
-      card.addEventListener("click", function () {
-        if (state.gfxSelectedId === id) {
+      card.addEventListener("click", function (e) {
+        if (e.target.closest("[data-gfx-delete-custom]")) return;
+        if (String(state.gfxSelectedId) === String(rawId)) {
           state.gfxGalleryIdx = 0;
           navigateTo("graphics-detail");
         } else {
           state.gfxSelectedId = id;
           updateGraphicsSelectionInPlace(root);
-          var p = findGfx(id);
-          if (p && p.gallery) p.gallery.slice(0, 3).forEach(prefetchUrl);
         }
       });
     });
@@ -1149,6 +1331,187 @@
       saveState();
       showToast(tr.notification.removedTitle, selTitle);
       renderMainContent();
+    });
+  }
+
+  function renderCustomPresetView(root) {
+    var draft = state.customPresetDraft || { title: "", desc: "", photos: [] };
+    root.className = "router-layout";
+    root.innerHTML =
+      '<div class="graphics-modification" style="max-width:640px;margin:0 auto;">' +
+        '<div class="graphics-modification-header anim-slide-down">' +
+          '<div class="graphics-modification-header__left-side">' +
+            '<button type="button" class="button-icon" id="cpBackBtn">' + window.NG_ICONS.caret + '</button>' +
+            '<h1 class="graphics-modification-header__title">Preset nou</h1>' +
+          '</div>' +
+        '</div>' +
+        '<div class="anim-slide-up" style="display:flex;flex-direction:column;gap:18px;padding:8px 0 32px;">' +
+          '<div>' +
+            '<label style="font-size:13px;opacity:0.6;display:block;margin-bottom:6px;">Titlu preset</label>' +
+            '<input id="cpTitle" type="text" placeholder="ex: Vice City Sunset..." maxlength="60" value="' + esc(draft.title) + '" style="width:100%;box-sizing:border-box;background:rgba(244,247,255,0.06);border:1px solid rgba(244,247,255,0.12);border-radius:12px;padding:11px 14px;color:#f4f7ff;font-size:15px;outline:none;" />' +
+          '</div>' +
+          '<div>' +
+            '<label style="font-size:13px;opacity:0.6;display:block;margin-bottom:6px;">Descriere</label>' +
+            '<textarea id="cpDesc" placeholder="Descrie cum arată presetul tău..." maxlength="300" rows="4" style="width:100%;box-sizing:border-box;background:rgba(244,247,255,0.06);border:1px solid rgba(244,247,255,0.12);border-radius:12px;padding:11px 14px;color:#f4f7ff;font-size:14px;outline:none;resize:none;font-family:inherit;">' + esc(draft.desc) + '</textarea>' +
+          '</div>' +
+          '<div>' +
+            '<label style="font-size:13px;opacity:0.6;display:block;margin-bottom:10px;">Poze (selectează folder din PC)</label>' +
+            '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;" id="cpPhotosGrid">' +
+              draft.photos.map(function(src, i) {
+                return '<div style="position:relative;width:120px;height:80px;border-radius:10px;overflow:hidden;background:#1a1b22;">' +
+                  '<img src="' + src + '" style="width:100%;height:100%;object-fit:cover;" />' +
+                  '<button type="button" data-rm-photo="' + i + '" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,0.6);border:none;border-radius:50%;width:22px;height:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#f4f7ff;">' + window.NG_ICONS.closeX + '</button>' +
+                '</div>';
+              }).join('') +
+              '<label style="width:120px;height:80px;border-radius:10px;border:1.5px dashed rgba(244,247,255,0.2);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;gap:6px;color:rgba(244,247,255,0.5);font-size:12px;" for="cpFileInput">' +
+                '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>' +
+                'Folder' +
+              '</label>' +
+              '<input type="file" id="cpFileInput" accept="image/*" multiple webkitdirectory directory style="display:none;" />' +
+              '<label style="width:120px;height:80px;border-radius:10px;border:1.5px dashed rgba(244,247,255,0.2);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;gap:6px;color:rgba(244,247,255,0.5);font-size:12px;" for="cpSingleInput">' +
+                '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>' +
+                'Poze' +
+              '</label>' +
+              '<input type="file" id="cpSingleInput" accept="image/*" multiple style="display:none;" />' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:10px;margin-top:8px;">' +
+            '<button type="button" class="button button--selected" id="cpSaveBtn" style="flex:1;">Salvează preset</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    document.getElementById("cpBackBtn").addEventListener("click", function () { navigateTo("graphics"); });
+
+    document.getElementById("cpFileInput").addEventListener("change", function(e) {
+      var files = Array.from(e.target.files || []).filter(function(f){ return f.type.indexOf("image/") === 0; });
+      var readers = files.map(function(file) {
+        return new Promise(function(resolve) {
+          var fr = new FileReader();
+          fr.onload = function(ev) { resolve(ev.target.result); };
+          fr.readAsDataURL(file);
+        });
+      });
+      Promise.all(readers).then(function(results) {
+        state.customPresetDraft.photos = (state.customPresetDraft.photos || []).concat(results);
+        navigateTo("custom-preset");
+      });
+    });
+
+    var singleInput = document.getElementById("cpSingleInput");
+    if (singleInput) singleInput.addEventListener("change", function(e) {
+      var files = Array.from(e.target.files || []).filter(function(f){ return f.type.indexOf("image/") === 0; });
+      var readers = files.map(function(file) {
+        return new Promise(function(resolve) {
+          var fr = new FileReader();
+          fr.onload = function(ev) { resolve(ev.target.result); };
+          fr.readAsDataURL(file);
+        });
+      });
+      Promise.all(readers).then(function(results) {
+        state.customPresetDraft.photos = (state.customPresetDraft.photos || []).concat(results);
+        navigateTo("custom-preset");
+      });
+    });
+
+    root.querySelectorAll("[data-rm-photo]").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        var idx = parseInt(btn.getAttribute("data-rm-photo"), 10);
+        state.customPresetDraft.photos.splice(idx, 1);
+        navigateTo("custom-preset");
+      });
+    });
+
+    document.getElementById("cpTitle").addEventListener("input", function(e) {
+      state.customPresetDraft.title = e.target.value;
+    });
+    document.getElementById("cpDesc").addEventListener("input", function(e) {
+      state.customPresetDraft.desc = e.target.value;
+    });
+
+    document.getElementById("cpSaveBtn").addEventListener("click", function() {
+      var title = (document.getElementById("cpTitle").value || "").trim();
+      if (!title) {
+        document.getElementById("cpTitle").style.border = "1px solid rgba(255,80,80,0.6)";
+        return;
+      }
+      state.customPresetDraft.title = title;
+      state.customPresetDraft.desc = document.getElementById("cpDesc").value || "";
+      navigateTo("custom-preset-install");
+    });
+  }
+
+  function renderCustomPresetInstallView(root) {
+    var draft = state.customPresetDraft || {};
+    var photos = draft.photos || [];
+    var anim = lastRenderedRoute !== "custom-preset-install";
+    root.className = "router-layout router-layout--full";
+
+    var bgStyle = photos.length ? "background-image:url('" + photos[0] + "')" : "background:#1a1b22";
+    root.innerHTML =
+      '<div class="graphics-modification" style="min-height:100%;">' +
+        '<div class="graphics-modifications-layout__background" id="cpInstBg" style="' + bgStyle + ';filter:blur(2px) brightness(0.4);position:absolute;inset:0;background-size:cover;background-position:center;"></div>' +
+        '<div class="graphics-modifications-layout__scrim"></div>' +
+        '<div class="graphics-modification-header' + (anim ? " anim-slide-down" : "") + '">' +
+          '<div class="graphics-modification-header__left-side">' +
+            '<button type="button" class="button-icon" id="cpInstBack">' + window.NG_ICONS.caret + '</button>' +
+            '<h1 class="graphics-modification-header__title">' + esc(draft.title || "Preset") + '</h1>' +
+          '</div>' +
+          '<div class="graphics-modification-header__right-side">' +
+            '<span class="modification-tag" style="background:rgba(0,152,70,0.25);color:#2ecc71;">' + window.NG_ICONS.check + ' Verificat</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="modification-swiper' + (anim ? " anim-slide-up" : "") + '" style="margin:22px 0;">' +
+          (photos.length
+            ? '<div class="modification-swiper__track" id="cpInstTrack">' +
+                photos.map(function(src) {
+                  return '<div class="modification-swiper__pane" style="background:#0a0a0f;">' +
+                    '<img class="modification-swiper__img loaded" src="' + src + '" alt="" style="object-fit:contain;" />' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+              (photos.length > 1
+                ? '<button type="button" class="swiper-nav-btn left" id="cpInstPrev">' + window.NG_ICONS.caret + '</button>' +
+                  '<button type="button" class="swiper-nav-btn right" id="cpInstNext" style="transform:translateY(-50%) rotate(180deg)">' + window.NG_ICONS.caret + '</button>'
+                : '')
+            : '<div style="height:160px;display:flex;align-items:center;justify-content:center;opacity:0.3;font-size:14px;">Fără poze</div>'
+          ) +
+        '</div>' +
+        '<div class="modification-tags' + (anim ? " anim-slide-up" : "") + '">' +
+          '<span class="modification-tag">' + window.NG_ICONS.free + ' <span>Personal</span></span>' +
+        '</div>' +
+        '<p class="modification__text' + (anim ? " anim-slide-up" : "") + '">' + esc(draft.desc || "") + '</p>' +
+        '<div style="padding:0 0 32px;" class="' + (anim ? "anim-slide-up" : "") + '">' +
+          '<button type="button" class="button button--selected" id="cpInstConfirmBtn" style="width:100%;justify-content:center;gap:8px;">' +
+            window.NG_ICONS.downloadArrow + ' Instalează preset' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+
+    document.getElementById("cpInstBack").addEventListener("click", function() { navigateTo("custom-preset"); });
+
+    if (photos.length > 1) {
+      var cpGalIdx = 0;
+      initPhotoCarousel("cpInstTrack", "cpInstPrev", "cpInstNext", photos.length,
+        function() { return cpGalIdx; },
+        function(v) { cpGalIdx = v; }
+      );
+    }
+
+    document.getElementById("cpInstConfirmBtn").addEventListener("click", function() {
+      var newPreset = {
+        id: "custom_" + Date.now(),
+        title: draft.title,
+        desc: draft.desc,
+        photos: draft.photos,
+        date: new Date().toLocaleDateString("ro-RO")
+      };
+      state.customPresets.push(newPreset);
+      state.installedGraphics = { id: newPreset.id, presetId: "preset_0", date: newPreset.date, custom: true };
+      state.customPresetDraft = null;
+      saveState();
+      showToast("Preset instalat", newPreset.title);
+      navigateTo("graphics");
     });
   }
 
@@ -1309,16 +1672,18 @@
   }
 
   function buildOptOptionsHtml(selItem) {
+    /* Itemele cu noBar:true nu afiseaza bara de optiuni */
+    if (selItem.noBar) return "";
     return selItem.opts.map(function (optName, idx) {
       var curIdx = state.optCur[selItem.key] || 0;
       var active = idx === curIdx;
       var f = selItem.fps[idx] || 0;
       var fCls = f > 0 ? "option-item__fps--green" : (f < 0 ? "option-item__fps--red" : "option-item__fps--default");
-      var fStr = f > 0 ? ("+" + f + " FPS") : (f < 0 ? (f + " FPS") : "");
+      var fStr = f > 0 ? ("+" + f + " FPS") : (f < 0 ? (f + " FPS") : "0 FPS");
       return (
         '<button type="button" class="option-item' + (active ? " option-item--active" : "") + '" data-opt-idx="' + idx + '">' +
-          '<span class="option-item__title">' + esc(optName) + "</span>" +
-          (fStr ? '<span class="option-item__fps ' + fCls + '">' + fStr + "</span>" : "") +
+          '<span class="option-item__title">' + esc(locOptText(optName)) + "</span>" +
+          '<span class="option-item__fps ' + fCls + '">' + fStr + "</span>" +
         "</button>"
       );
     }).join("");
@@ -1364,7 +1729,7 @@
     var items = window.NG_OPT_ITEMS;
     var selItem = items.find(function (i) { return i.key === state.optSel; }) || items[0];
     var totalFps = optTotalFps();
-    var fpsClass = totalFps > 0 ? " tag--green" : (totalFps < 0 ? " tag--red" : "");
+    var fpsClass = totalFps > 0 ? " tag--green" : (totalFps < 0 ? " tag--red" : " tag--zero");
     var fpsText = totalFps > 0 ? ("+" + totalFps + " FPS") : (totalFps < 0 ? (totalFps + " FPS") : "0 FPS");
 
     if (changedSelectedCard) {
@@ -1403,7 +1768,8 @@
 
       card.classList.toggle("optimization-card--selected", isSel);
       card.classList.remove("optimization-card--not-available");
-      card.classList.toggle("optimization-card--off", curIdx === 0 && f === 0);
+      var isOff = it.opts[curIdx] === "Off";
+      card.classList.toggle("optimization-card--off", isOff);
 
       var fpsEl = card.querySelector(".optimization-card__fps");
       if (fpsEl) {
@@ -1415,7 +1781,7 @@
         if (hdr) hdr.insertAdjacentHTML("beforeend", '<span class="optimization-card__fps' + fCls + '">' + fStr + "</span>");
       }
       var optTxt = card.querySelector(".optimization-card__description-text");
-      if (optTxt) optTxt.textContent = it.opts[curIdx];
+      if (optTxt) optTxt.textContent = locOptText(it.opts[curIdx]);
     });
 
     bindOptBarEvents(root, selItem);
@@ -1428,7 +1794,7 @@
     var totalFps = optTotalFps();
     var animateEntrance = lastRenderedRoute !== "optimization";
 
-    var fpsClass = totalFps > 0 ? " tag--green" : (totalFps < 0 ? " tag--red" : "");
+    var fpsClass = totalFps > 0 ? " tag--green" : (totalFps < 0 ? " tag--red" : " tag--zero");
     var fpsText = totalFps > 0 ? ("+" + totalFps + " FPS") : (totalFps < 0 ? (totalFps + " FPS") : "0 FPS");
 
     var cardsHtml = items.map(function (it, idx) {
@@ -1437,10 +1803,13 @@
       var isSel = it.key === selItem.key;
       var fCls = f > 0 ? " optimization-card__fps--green" : (f < 0 ? " optimization-card__fps--red" : "");
       var fStr = f > 0 ? ("+" + f + " FPS") : (f < 0 ? (f + " FPS") : "");
+      /* eticheta reala a optiunii curente, fara flip On/Off */
+      var optLabel = locOptText(it.opts[curIdx]);
+      var isOff = it.opts[curIdx] === "Off";
       return (
         '<button type="button" class="optimization-card' +
           (isSel ? " optimization-card--selected" : "") +
-          (curIdx === 0 && f === 0 ? " optimization-card--off" : "") +
+          (isOff ? " optimization-card--off" : "") +
           (animateEntrance ? " anim-card-stagger" : "") +
         '" style="--stagger-i:' + idx + '" data-opt-card="' + it.key + '">' +
           '<div class="optimization-card__header">' +
@@ -1450,7 +1819,7 @@
           '<div class="optimization-card__description">' +
             '<div class="optimization-card__description-title">' + esc(locText(it.title)) + "</div>" +
             '<div class="optimization-card__description-info">' +
-              '<span class="optimization-card__description-text">' + esc(it.opts[curIdx]) + "</span>" +
+              '<span class="optimization-card__description-text">' + esc(optLabel) + "</span>" +
             "</div>" +
           "</div>" +
         "</button>"
@@ -1464,7 +1833,7 @@
         '<div class="optimization-layout__scrim"></div>' +
         '<div class="optimization-mod-info' + (animateEntrance ? " anim-slide-down" : "") + '">' +
           '<div class="optimization-mod-info__left">' +
-            '<button type="button" class="button-icon" id="optDisableAll" title="' + esc(tr.optimization.disableAll) + '">' + window.NG_ICONS.circleOff + "</button>" +
+            '<button type="button" class="button-icon" id="optDisableAll">' + window.NG_ICONS.circleOff + '</button>' +
             '<div class="optimization-mod-info__tag' + fpsClass + '" id="optFpsTag">' + window.NG_ICONS.boltSm + " <span>" + fpsText + "</span></div>" +
           "</div>" +
           '<div id="optNotifSlot">' + buildOptNotifHtml(tr) + "</div>" +
@@ -1477,28 +1846,30 @@
           '<div class="opt-grid-wrap">' +
             '<div class="optimization-grid" id="optGrid">' + cardsHtml + "</div>" +
             '<div class="opt-pagination" id="optPagination">' +
-              '<button type="button" class="opt-pagination__dot active" id="optDot0" title="1â€“5"></button>' +
-              '<button type="button" class="opt-pagination__dot" id="optDot1" title="6â€“10"></button>' +
-              '<button type="button" class="opt-pagination__dot" id="optDot2" title="11â€“15"></button>' +
+              '<button type="button" class="opt-pagination__dot active" id="optDot0" title="1–5"></button>' +
+              '<button type="button" class="opt-pagination__dot" id="optDot1" title="6–10"></button>' +
+              '<button type="button" class="opt-pagination__dot" id="optDot2" title="11–15"></button>' +
+              '<button type="button" class="opt-pagination__dot" id="optDot3" title="16"></button>' +
             "</div>" +
           "</div>" +
         "</div>" +
       "</div>";
 
     var optGrid = document.getElementById("optGrid");
-    var optDots = [document.getElementById("optDot0"), document.getElementById("optDot1"), document.getElementById("optDot2")];
+    var optDots = [document.getElementById("optDot0"), document.getElementById("optDot1"), document.getElementById("optDot2"), document.getElementById("optDot3")];
     if (optGrid && optDots[0]) {
-      var OPT_ROW_STEP = 160;
+      var OPT_COLS = 5;
+      var OPT_ROW_STEP = 160; /* 150px card + 10px gap */
+      var OPT_MAX_ROW = Math.max(0, Math.ceil(items.length / OPT_COLS) - 1);
       var curOptRow = 0;
       var syncOptDots = function () {
-        curOptRow = Math.max(0, Math.min(2, Math.round(optGrid.scrollTop / OPT_ROW_STEP)));
+        curOptRow = Math.max(0, Math.min(OPT_MAX_ROW, Math.round(optGrid.scrollTop / OPT_ROW_STEP)));
         optDots.forEach(function (d, i) { if (d) d.classList.toggle("active", i === curOptRow); });
       };
       var goOptRow = function (r) {
-        curOptRow = Math.max(0, Math.min(2, r));
-        var targetTop = curOptRow * OPT_ROW_STEP;
-        if (optGrid.scrollTo) optGrid.scrollTo({ top: targetTop, behavior: "smooth" });
-        else optGrid.scrollTop = targetTop;
+        curOptRow = Math.max(0, Math.min(OPT_MAX_ROW, r));
+        if (optGrid.scrollTo) optGrid.scrollTo({ top: curOptRow * OPT_ROW_STEP, behavior: "smooth" });
+        else optGrid.scrollTop = curOptRow * OPT_ROW_STEP;
         optDots.forEach(function (d, i) { if (d) d.classList.toggle("active", i === curOptRow); });
       };
       optGrid.addEventListener("scroll", syncOptDots);
@@ -1514,8 +1885,9 @@
 
     document.getElementById("optDisableAll").addEventListener("click", function () {
       window.NG_OPT_ITEMS.forEach(function (it) {
-        state.optCur[it.key] = it.def;
-        state.optApplied[it.key] = it.def;
+        var neutral = optNeutralIdx(it);
+        state.optCur[it.key] = neutral;
+        state.optApplied[it.key] = neutral;
       });
       state.optUnsavedDanger = false;
       saveState();
@@ -1528,17 +1900,22 @@
     root.querySelectorAll("[data-opt-card]").forEach(function (card) {
       card.addEventListener("click", function () {
         var key = card.getAttribute("data-opt-card");
-        var switched = state.optSel !== key;
-        if (!switched) {
-          var item = items.find(function (i) { return i.key === key; });
-          if (item) {
-            state.optCur[key] = ((state.optCur[key] || 0) + 1) % item.opts.length;
-            state.optSavedFlash = false;
-          }
-        } else {
+        var item = items.find(function (i) { return i.key === key; });
+        if (!item) return;
+
+        if (item.noBar) {
+          /* Toggle direct On/Off, fara bara de optiuni */
+          state.optCur[key] = ((state.optCur[key] || 0) + 1) % item.opts.length;
           state.optSel = key;
+          state.optSavedFlash = false;
+          updateOptimizationInPlace(root, true);
+        } else {
+          /* Selecteaza cardul - bara de jos se actualizeaza, optiunea se alege din bara */
+          var switched = state.optSel !== key;
+          state.optSel = key;
+          state.optSavedFlash = false;
+          updateOptimizationInPlace(root, switched);
         }
-        updateOptimizationInPlace(root, switched);
       });
     });
   }
@@ -1579,11 +1956,13 @@
       actionsHtml +=
         '<span class="mod-card__icon" style="color:#2ecc71;cursor:default;">' + window.NG_ICONS.check + "</span>" +
         '<button type="button" class="mod-card__icon" data-mod-act="reload" title="">' + window.NG_ICONS.reload + "</button>" +
-        '<button type="button" class="mod-card__icon" data-mod-act="uninstall" title="">' + window.NG_ICONS.deleteIcon + "</button>";
+        '<button type="button" class="mod-card__icon" data-mod-act="uninstall" title="">' + window.NG_ICONS.deleteIcon + "</button>" +
+        (isCustomMod(m.id) ? '<button type="button" class="mod-card__icon" data-mod-act="deletecustom" title="Șterge definitiv" style="color:#ff6b7f;">' + window.NG_ICONS.deleteIcon + "</button>" : "");
     } else {
       actionsHtml +=
         '<span class="mod-card__icon" data-mod-act="tier" style="color:' + (m.crown ? "#fed47d" : "#f4f7ff") + ';">' + (m.crown ? window.NG_ICONS.gold : window.NG_ICONS.free) + "</span>" +
-        '<button type="button" class="mod-card__icon" data-mod-act="download" title="">' + window.NG_ICONS.downloadArrow + "</button>";
+        '<button type="button" class="mod-card__icon" data-mod-act="download" title="">' + window.NG_ICONS.downloadArrow + "</button>" +
+        (isCustomMod(m.id) ? '<button type="button" class="mod-card__icon" data-mod-act="deletecustom" title="Șterge definitiv" style="color:#ff6b7f;">' + window.NG_ICONS.deleteIcon + "</button>" : "");
     }
 
     var imgUrl = m.img || fallbackForCat(m.category);
@@ -1723,16 +2102,16 @@
   }
   function saveCustomMods(list) {
     localStorage.setItem(CUSTOM_MODS_KEY, JSON.stringify(list));
-    cachedMergedMods = null; /* forČ›eazÄ re-build la getAllMods */
+    cachedMergedMods = null; /* forțeazÄ re-build la getAllMods */
   }
 
-  /* InjectÄm modurile custom Ă®n window.MODS la boot */
+  /* InjectÄm modurile custom în window.MODS la boot */
   (function injectSaved() {
-    /* Prima datÄ (flag lipsÄ) â†’ curÄČ›Ä modurile vechi salvate */
+    /* Prima datÄ (flag lipsÄ) → curăță modurile vechi salvate */
     if (!localStorage.getItem("ng_mods_cleared_v2")) {
       localStorage.removeItem(CUSTOM_MODS_KEY);
       localStorage.removeItem("ng_mods_cleared_v1");
-      /* reseteazÄ Č™i modurile instalate din state */
+      /* reseteazÄ și modurile instalate din state */
       try {
         var stRaw = localStorage.getItem(STORAGE_KEY);
         if (stRaw) {
@@ -1744,7 +2123,7 @@
       } catch(e) {}
       localStorage.setItem("ng_mods_cleared_v2", "1");
     }
-    /* ReĂ®ncarcÄ modurile salvate dupÄ resetare */
+    /* ReîncarcÄ modurile salvate dupÄ resetare */
     var saved2 = loadCustomMods();
     if (!window.MODS) window.MODS = [];
     var existingIds = window.MODS.map(function(m){ return m.id; });
@@ -1752,6 +2131,21 @@
       if (existingIds.indexOf(m.id) === -1) window.MODS.push(m);
     });
   })();
+
+  function deleteCustomMod(modId) {
+    var list = loadCustomMods().filter(function(m) { return String(m.id) !== String(modId); });
+    saveCustomMods(list);
+    window.MODS = (window.MODS || []).filter(function(m) { return String(m.id) !== String(modId); });
+    delete state.installedMods[String(modId)];
+    saveState();
+    var tr = t();
+    showToast(tr.notification.removedTitle, "");
+    renderMainContent();
+  }
+
+  function isCustomMod(modId) {
+    return String(modId).indexOf("custom_") === 0;
+  }
 
   function showAddModModal() {
     var existing = document.getElementById("addModModal");
@@ -2135,6 +2529,16 @@
           var act = actEl.getAttribute("data-mod-act");
           if (act === "download" || act === "reload") requestInstallMod(mod);
           else if (act === "uninstall") uninstallMod(mod.id);
+          else if (act === "deletecustom") {
+            state.dialog = {
+              title: "Șterge definitiv",
+              desc: "Ștergi \"" + locText(mod.title) + "\" definitiv din librărie. Nu se poate recupera.",
+              confirmText: "Șterge definitiv",
+              variant: "red",
+              onConfirm: function() { deleteCustomMod(mod.id); }
+            };
+            renderOverlays();
+          }
           else if (act === "tier" && mod.crown) { state.discountOpen = true; renderOverlays(); }
           else if (act === "sound") { state.soundsModId = mod.id; state.soundSelectedIdx = 0; renderOverlays(); }
           return;
@@ -2222,8 +2626,10 @@
             (installed
               ? '<span class="modification-tag" style="background:rgba(0,152,70,0.22);color:#2ecc71;">' + window.NG_ICONS.check + " " + esc(tr.tags.installed) + "</span>" +
                 '<button type="button" class="button button--selected" id="detInstallBtn">' + window.NG_ICONS.reload + " " + esc(tr.buttons.update) + "</button>" +
-                '<button type="button" class="button-icon" id="detDeleteBtn" title="' + esc(tr.buttons.delete) + '">' + window.NG_ICONS.deleteIcon + "</button>"
-              : '<button type="button" class="button button--selected" id="detInstallBtn">' + window.NG_ICONS.downloadArrow + " " + esc(tr.buttons.install) + "</button>"
+                '<button type="button" class="button-icon" id="detDeleteBtn" title="' + esc(tr.buttons.delete) + '">' + window.NG_ICONS.deleteIcon + "</button>" +
+                (isCustomMod(mod.id) ? '<button type="button" class="button button--red" id="detDeleteCustomBtn" title="Șterge definitiv" style="gap:6px;">' + window.NG_ICONS.deleteIcon + ' <span>Șterge definitiv</span></button>' : "")
+              : '<button type="button" class="button button--selected" id="detInstallBtn">' + window.NG_ICONS.downloadArrow + " " + esc(tr.buttons.install) + "</button>" +
+                (isCustomMod(mod.id) ? '<button type="button" class="button button--red" id="detDeleteCustomBtn" style="gap:6px;">' + window.NG_ICONS.deleteIcon + ' <span>Șterge definitiv</span></button>' : "")
             ) +
             '<button type="button" class="button-icon" id="detCopyBtn" title="' + esc(tr.buttons.copy) + '">' + window.NG_ICONS.copy + "</button>" +
           "</div>" +
@@ -2242,7 +2648,7 @@
             ? '<button type="button" class="modification-tag modification-tag--click" id="detGoldTag">' + window.NG_ICONS.gold + '<span class="modification-tag__span--gold">Gold</span></button>'
             : '<span class="modification-tag">' + window.NG_ICONS.free + " " + esc(tr.tags.free) + "</span>") +
           '<span class="modification-tag">' + window.NG_ICONS.downloadArrow + " " + fmtDl(mod.downloads) + "</span>" +
-          '<span class="modification-tag" style="color:' + sfColor + ';">â—Ź ' + esc(sfLabel) + "</span>" +
+          '<span class="modification-tag" style="color:' + sfColor + ';">● ' + esc(sfLabel) + "</span>" +
         "</div>" +
         '<p class="modification__text" style="white-space:pre-line;">' + esc(locText(mod.desc)) + "</p>" +
       "</div>";
@@ -2251,6 +2657,17 @@
     document.getElementById("detInstallBtn").addEventListener("click", function () { requestInstallMod(mod); });
     var delBtn = document.getElementById("detDeleteBtn");
     if (delBtn) delBtn.addEventListener("click", function () { uninstallMod(mod.id); });
+    var delCustomBtn = document.getElementById("detDeleteCustomBtn");
+    if (delCustomBtn) delCustomBtn.addEventListener("click", function () {
+      state.dialog = {
+        title: "Șterge definitiv",
+        desc: "Ștergi \"" + title + "\" definitiv din librărie. Nu se poate recupera.",
+        confirmText: "Șterge definitiv",
+        variant: "red",
+        onConfirm: function() { deleteCustomMod(mod.id); navigateTo("mods"); }
+      };
+      renderOverlays();
+    });
     var sndBtn = document.getElementById("detSoundsBtn");
     if (sndBtn) sndBtn.addEventListener("click", function () { state.soundsModId = mod.id; state.soundSelectedIdx = 0; renderOverlays(); });
 
@@ -2309,6 +2726,133 @@
       renderOverlays();
     });
     bindModCardClicks(root);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* AUTO-UPDATER: shared state + rendering                             */
+  /* ------------------------------------------------------------------ */
+  function formatUpdateBytes(value) {
+    var n = Number(value) || 0;
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+    if (n >= 1024) return (n / 1024).toFixed(0) + " KB";
+    return n + " B";
+  }
+
+  function invokeUpdater(method) {
+    if (!window.updater || typeof window.updater[method] !== "function") return;
+    Promise.resolve(window.updater[method]()).catch(function () {});
+  }
+
+  function bindUpdaterBridge() {
+    if (updaterBound || !window.updater) return;
+    updaterBound = true;
+
+    Promise.resolve(window.updater.getVersion()).then(function (version) {
+      updateUi.installedVersion = version || null;
+      renderUpdateSection();
+    }).catch(function () {});
+
+    Promise.resolve(window.updater.getState()).then(function (payload) {
+      if (!payload) return;
+      updateUi.installedVersion = payload.installedVersion || updateUi.installedVersion;
+      if (payload.state) Object.assign(updateUi, payload.state);
+      renderUpdateSection();
+    }).catch(function () {});
+
+    window.updater.onStatus(function (data) {
+      if (!data) return;
+      Object.assign(updateUi, data);
+      renderUpdateSection();
+    });
+
+    window.updater.onProgress(function (data) {
+      if (!data) return;
+      updateUi.percent = Number(data.percent) || 0;
+      updateUi.transferred = data.transferred || 0;
+      updateUi.total = data.total || 0;
+      updateUi.bytesPerSecond = data.bytesPerSecond || 0;
+      if (updateUi.status !== "downloaded") updateUi.status = "downloading";
+      renderUpdateSection();
+    });
+  }
+
+  function renderUpdateSection() {
+    var versionEl = document.getElementById("updateCurrentVer");
+    if (!versionEl) return;
+
+    var tr = t().settings;
+    var status = updateUi.status || "idle";
+    var version = updateUi.version ? "v" + updateUi.version : "";
+    var message = "";
+    var tone = "";
+
+    versionEl.textContent = "v" + (updateUi.installedVersion || "—");
+
+    if (status === "checking") {
+      message = tr.updateChecking || "Se verifică actualizările...";
+    } else if (status === "latest") {
+      message = tr.updateLatest || "Folosești cea mai recentă versiune.";
+      tone = "ok";
+    } else if (status === "available") {
+      message = (tr.updateAvailable || "Actualizare disponibilă:") + " " + version +
+        " — " + (tr.updateDownloading || "Se descarcă actualizarea");
+      tone = "info";
+    } else if (status === "downloading") {
+      message = (tr.updateDownloading || "Se descarcă actualizarea") + " " + version;
+      tone = "info";
+    } else if (status === "downloaded") {
+      message = (tr.updateReady || "Actualizarea este gata.") + " " + version;
+      tone = "ok";
+    } else if (status === "error") {
+      var errMsg = updateUi.message || "";
+      /* GitHub "No published versions" = no release yet, show neutral message */
+      if (errMsg.indexOf("No published") !== -1 || errMsg.indexOf("Cannot find") !== -1 || errMsg.indexOf("404") !== -1 || errMsg.indexOf("net::") !== -1) {
+        message = state.lang === "ro" ? "Nicio versiune noua disponibila." : "No updates available.";
+        tone = "";
+      } else {
+        message = (tr.updateError || "Eroare: ") + errMsg;
+        tone = "error";
+      }
+    } else if (status === "dev") {
+      message = tr.updateDev || "Update checks are available in the installed app.";
+    }
+
+    var statusRow = document.getElementById("updateStatusRow");
+    var statusMsg = document.getElementById("updateStatusMsg");
+    if (statusRow) statusRow.hidden = !message;
+    if (statusMsg) {
+      statusMsg.textContent = message;
+      statusMsg.className = "settings-update__status-text" +
+        (tone ? " settings-update__status-text--" + tone : "");
+    }
+
+    var progressRow = document.getElementById("updateProgressRow");
+    var progressBar = document.getElementById("updateProgressBar");
+    var progressText = document.getElementById("updateProgressText");
+    var showProgress = status === "downloading" ||
+      (status === "available" && Number(updateUi.percent) > 0);
+    if (progressRow) progressRow.hidden = !showProgress;
+    if (progressBar) {
+      var pct = Math.max(0, Math.min(100, Number(updateUi.percent) || 0));
+      progressBar.style.width = pct + "%";
+    }
+    if (progressText) {
+      progressText.textContent = Math.round(Number(updateUi.percent) || 0) + "% — " +
+        formatUpdateBytes(updateUi.transferred) + " / " + formatUpdateBytes(updateUi.total) +
+        " (" + formatUpdateBytes(updateUi.bytesPerSecond) + "/s)";
+    }
+
+    var checkBtn = document.getElementById("sCheckUpdateBtn");
+    if (checkBtn) checkBtn.disabled = status === "checking" || status === "downloading";
+    var retryBtn = document.getElementById("sRetryUpdateBtn");
+    if (retryBtn) retryBtn.hidden = !(status === "error" && !!updateUi.version);
+    var installBtn = document.getElementById('sInstallUpdateBtn');
+    if (installBtn) {
+      installBtn.disabled = (status !== 'downloaded' && status !== 'available');
+      installBtn.textContent = status === 'downloaded' ? (tr.installUpdate || 'Update Now') : (status === 'available' ? (tr.downloadUpdate || 'Download') : (tr.installUpdate || 'Update Now'));
+      installBtn.style.background = status === 'downloaded' ? '#2ecc71' : '';
+
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -2404,11 +2948,51 @@
               '<div class="settings-section"><span class="settings-section__title">' + esc(tr.settings.shortcut) + '</span><button type="button" class="button button--white-text" id="sShortcutBtn">' + esc(tr.settings.shortcutBtn) + "</button></div>" +
             "</div>" +
           "</div>" +
+          '<div class="settings-app' + stCls + '" style="--stagger-i:3;">' +
+            '<h2 class="settings-title">❄️ Efecte Sezon</h2>' +
+            '<div class="settings-app__container">' +
+              '<div class="settings-section settings-section--column">' +
+                '<span class="settings-section__title" style="margin-bottom:12px;">Alege ce cade în aplicație</span>' +
+                '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+                  ['none','spring','summer','autumn','winter'].map(function(s) {
+                    var labels = { none:'🚫 Oprit', spring:'🌸 Primăvară', summer:'🌿 Vară', autumn:'🍂 Toamnă', winter:'❄️ Iarnă' };
+                    var active = state.seasonEffect === s;
+                    return '<button type="button" class="button ' + (active ? 'button--selected' : 'button--white-text') + '" data-season="' + s + '" style="gap:6px;">' + labels[s] + '</button>';
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+            '<h2 class="settings-title">' + esc(tr.settings.updatesTitle || "Application Updates") + "</h2>" +
+            '<div class="settings-app__container">' +
+              '<div class="settings-section settings-update">' +
+                '<div class="settings-update__head">' +
+                  '<button type="button" class="button button--white-text" id="sCheckUpdateBtn">' +
+                    esc(tr.settings.checkUpdates || "Check for Updates") +
+                  "</button>" +
+                  '<button type="button" class="button button--selected settings-update__install" id="sInstallUpdateBtn">' +
+                    "Update" +
+                  "</button>" +
+                "</div>" +
+              "</div>" +
+            "</div>" +
+          "</div>" +
         "</div>" +
       "</div>";
 
     var sSubTag = document.getElementById("sSubTag");
     if (sSubTag) sSubTag.addEventListener("click", function () { state.discountOpen = true; renderOverlays(); });
+
+    root.querySelectorAll("[data-season]").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        state.seasonEffect = btn.getAttribute("data-season");
+        state.snowEnabled = state.seasonEffect !== "none";
+        saveState();
+        syncSnowEffect();
+        renderAll();
+      });
+    });
+
     var sLogoutBtn = document.getElementById("sLogoutBtn");
     if (sLogoutBtn) sLogoutBtn.addEventListener("click", function () {
       state.dialog = {
@@ -2526,12 +3110,41 @@
       var blob = new Blob([bat], { type: "application/bat" });
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "Network Graphics Studio.bat";
+      a.download = "Swave Mods.bat";
       document.body.appendChild(a);
       a.click();
       a.remove();
-      showToast(tr.notification.shortcutDone, "Network Graphics Studio.bat");
+      showToast(tr.notification.shortcutDone, "Swave Mods.bat");
     });
+
+    /* ------------------------------------------------------------------ */
+    /* Auto-updater UI wiring                                             */
+    /* ------------------------------------------------------------------ */
+    var checkUpdateBtn = document.getElementById("sCheckUpdateBtn");
+    var retryUpdateBtn = document.getElementById("sRetryUpdateBtn");
+    var installUpdateBtn = document.getElementById("sInstallUpdateBtn");
+
+    if (checkUpdateBtn) checkUpdateBtn.addEventListener("click", function () {
+      updateUi.status = "checking";
+      updateUi.message = null;
+      updateUi.version = null;
+      updateUi.percent = 0;
+      renderUpdateSection();
+      invokeUpdater("checkForUpdates");
+    });
+
+    if (retryUpdateBtn) retryUpdateBtn.addEventListener("click", function () {
+      updateUi.status = "downloading";
+      updateUi.percent = 0;
+      renderUpdateSection();
+      invokeUpdater("downloadUpdate");
+    });
+
+    if (installUpdateBtn) installUpdateBtn.addEventListener("click", function () {
+      invokeUpdater("installUpdate");
+    });
+
+    renderUpdateSection();
   }
 
   /* ------------------------------------------------------------------ */
@@ -2553,7 +3166,7 @@
     var stageLabel = active.stage === 0 ? tr.downloadsManager.downloading : (active.stage === 1 ? tr.downloadsManager.verifying : tr.downloadsManager.installing);
     var downloadedMb = ((p / 100) * active.sizeMb).toFixed(1);
     txt.innerHTML =
-      '<span class="process-info__speed">' + stageLabel + " â€˘ " + active.speed.toFixed(1) + " " + tr.downloadsManager.mbps + "</span>" +
+      '<span class="process-info__speed">' + stageLabel + " ‘ " + active.speed.toFixed(1) + " " + tr.downloadsManager.mbps + "</span>" +
       '<span class="process-info__weight">' + downloadedMb + " / " + active.sizeMb + " MB</span>";
   }
 
@@ -2620,9 +3233,9 @@
 
     if (state.discountOpen) {
       var plans = [
-        { key: "month", label: tr.salesModal.monthly, price: "â‚¬5.99", old: "â‚¬8.99", sub: "/ " + tr.salesModal.month },
-        { key: "year", label: tr.salesModal.annually, price: "â‚¬34.99", old: "â‚¬54.99", sub: tr.salesModal.perYear },
-        { key: "lifetime", label: tr.salesModal.lifetime, price: "â‚¬57.99", old: "â‚¬89.99", sub: tr.salesModal.forever }
+    { key: "month",    label: tr.salesModal.monthly,  price: "\u20AC5.99",  old: "\u20AC8.99",  sub: "/ " + tr.salesModal.month },
+    { key: "year",     label: tr.salesModal.annually, price: "\u20AC34.99", old: "\u20AC54.99", sub: tr.salesModal.perYear },
+    { key: "lifetime", label: tr.salesModal.lifetime, price: "\u20AC57.99", old: "\u20AC89.99", sub: tr.salesModal.forever }
       ];
       html +=
         '<div class="modal-layout" id="discountBackdrop"><div class="discount">' +
@@ -2673,7 +3286,7 @@
         status: mod.free ? "green" : "yellow",
         label_ro: mod.free ? "Verificat Compatibil" : "Compatibilitate Standard",
         label_en: mod.free ? "Verified Compatible" : "Standard Compatibility",
-        checks_ro: ["FiČ™iere replace/stream standard GTA 5 RP", "Nu injecteazÄ cod Ă®n GTA5.exe", "Compatibil FiveM & RAGE MP"],
+        checks_ro: ["Fișiere replace/stream standard GTA 5 RP", "Nu injecteazÄ cod în GTA5.exe", "Compatibil FiveM & RAGE MP"],
         checks_en: ["Standard GTA 5 RP replace/stream files", "Does not inject code into GTA5.exe", "FiveM & RAGE MP compatible"]
       };
       var isRo = state.lang === "ro";
@@ -2694,7 +3307,7 @@
             '<div style="padding:8px;border-radius:12px;background:rgba(0,152,70,0.14);"><div style="font-size:10px;color:rgba(244,247,255,0.55);">' + esc(tr.safety.modifiesExe) + '</div><div style="font-family:\'Inter SemiBold\';color:#2ecc71;font-size:13px;margin-top:2px;">' + esc(tr.safety.no) + "</div></div>" +
           "</div>" +
           '<div style="position:relative;background:rgba(244,247,255,0.03);border-radius:12px;padding:10px 12px;margin-bottom:12px;">' +
-            checks.map(function (c) { return '<div style="font-size:13px;color:rgba(244,247,255,0.75);padding:4px 0;">âś“ ' + esc(c) + "</div>"; }).join("") +
+            checks.map(function (c) { return '<div style="font-size:13px;color:rgba(244,247,255,0.75);padding:4px 0;">ⶓ ' + esc(c) + "</div>"; }).join("") +
           "</div>" +
           '<div style="position:relative;font-size:12px;color:rgba(244,247,255,0.5);line-height:1.45;margin-bottom:18px;">' + esc(tr.safety.note) + "</div>" +
           '<div class="dialog__buttons" style="margin-top:0;">' +
@@ -2838,6 +3451,8 @@
     if (state.route === "graphics") renderGraphicsView(root);
     else if (state.route === "graphics-detail") renderGraphicsDetailView(root);
     else if (state.route === "graphics-install") renderGraphicsInstallView(root);
+    else if (state.route === "custom-preset") renderCustomPresetView(root);
+    else if (state.route === "custom-preset-install") renderCustomPresetInstallView(root);
     else if (state.route === "optimization") renderOptimizationView(root);
     else if (state.route === "mods") renderModsView(root);
     else if (state.route === "mod-detail") renderModDetailView(root);
@@ -2879,9 +3494,10 @@
         }
       });
     }
+    bindUpdaterBridge();
     renderAll(false);
     setTimeout(function () {
-      (window.NG_GRAPHICS_MODS || []).forEach(function (g) {
+      (window.SM_GRAPHICS_MODS || []).forEach(function (g) {
         if (g.gallery && g.gallery[0]) prefetchUrl(g.gallery[0]);
       });
       prefetchMods(getAllMods().slice(0, 240));
